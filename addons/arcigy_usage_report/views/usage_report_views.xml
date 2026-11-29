@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcigy_usage_report_list" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.list</field>
+        <field name="model">arcigy.usage.report</field>
+        <field name="arch" type="xml">
+            <list string="Reporty používania" create="0" edit="0" delete="0" decoration-danger="state == 'rejected'">
+                <field name="null_fields" column_invisible="1"/>
+                <field name="name"/>
+                <field name="period_type" optional="show"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to" optional="hide"/>
+                <field name="environment" optional="hide"/>
+                <field name="state" optional="show"/>
+                <field name="active_users" invisible="'|active_users|' in null_fields"/>
+                <field name="active_users_delta_pct" invisible="'|active_users_delta_pct|' in null_fields" optional="hide"/>
+                <field name="active_companies" invisible="'|active_companies|' in null_fields"/>
+                <field name="active_hours" invisible="'|active_hours|' in null_fields"/>
+                <field name="active_hours_delta_pct" invisible="'|active_hours_delta_pct|' in null_fields"/>
+                <field name="projects_created" invisible="'|projects_created|' in null_fields"/>
+                <field name="projects_created_delta_pct" invisible="'|projects_created_delta_pct|' in null_fields" optional="hide"/>
+                <field name="offers_generated" invisible="'|offers_generated|' in null_fields"/>
+                <field name="tool_success_pct" invisible="'|tool_success_pct|' in null_fields"/>
+                <field name="tool_success_delta_pts" invisible="'|tool_success_delta_pts|' in null_fields" optional="hide"/>
+                <field name="ai_calls" invisible="'|ai_calls|' in null_fields"/>
+                <field name="ai_calls_delta_pct" invisible="'|ai_calls_delta_pct|' in null_fields" optional="hide"/>
+                <field name="stickiness_pct" invisible="'|stickiness_pct|' in null_fields" optional="show"/>
+                <field name="dau" invisible="'|dau|' in null_fields" optional="hide"/>
+                <field name="wau" invisible="'|wau|' in null_fields" optional="hide"/>
+                <field name="mau" invisible="'|mau|' in null_fields" optional="hide"/>
+                <field name="received_at" optional="hide"/>
+                <field name="error" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_form" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.form</field>
+        <field name="model">arcigy.usage.report</field>
+        <field name="arch" type="xml">
+            <form string="Report používania" create="0" edit="0" delete="0">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="null_fields" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group invisible="state != 'rejected'">
+                        <field name="error"/>
+                        <field name="received_at"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="activity_tracked or state == 'rejected'">
+                        Hodiny, sedenia a minúty na projekt sa v tomto období nemerali. Prázdne hodnoty nie sú nula.
+                    </div>
+                    <notebook>
+                        <page string="Súhrn" name="summary">
+                            <field name="summary_html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Čísla" name="numbers" invisible="state == 'rejected'">
+                            <group>
+                                <group string="Používanie">
+                                    <field name="active_users" invisible="'|active_users|' in null_fields"/>
+                                    <field name="prev_active_users" invisible="'|prev_active_users|' in null_fields"/>
+                                    <field name="active_users_delta_pct" invisible="'|active_users_delta_pct|' in null_fields"/>
+                                    <field name="active_companies" invisible="'|active_companies|' in null_fields"/>
+                                    <field name="prev_active_companies" invisible="'|prev_active_companies|' in null_fields"/>
+                                    <field name="active_hours" invisible="'|active_hours|' in null_fields"/>
+                                    <field name="prev_active_hours" invisible="'|prev_active_hours|' in null_fields"/>
+                                    <field name="active_hours_delta_pct" invisible="'|active_hours_delta_pct|' in null_fields"/>
+                                    <field name="sessions" invisible="'|sessions|' in null_fields"/>
+                                    <field name="avg_session_minutes" invisible="'|avg_session_minutes|' in null_fields"/>
+                                    <field name="active_days" invisible="'|active_days|' in null_fields"/>
+                                    <field name="dau" invisible="'|dau|' in null_fields"/>
+                                    <field name="wau" invisible="'|wau|' in null_fields"/>
+                                    <field name="mau" invisible="'|mau|' in null_fields"/>
+                                    <field name="stickiness_pct" invisible="'|stickiness_pct|' in null_fields"/>
+                                </group>
+                                <group string="Projekty a ponuky">
+                                    <field name="projects_created" invisible="'|projects_created|' in null_fields"/>
+                                    <field name="prev_projects_created" invisible="'|prev_projects_created|' in null_fields"/>
+                                    <field name="projects_created_delta_pct" invisible="'|projects_created_delta_pct|' in null_fields"/>
+                                    <field name="projects_edited" invisible="'|projects_edited|' in null_fields"/>
+                                    <field name="projects_completed" invisible="'|projects_completed|' in null_fields"/>
+                                    <field name="offers_generated" invisible="'|offers_generated|' in null_fields"/>
+                                    <field name="offers_sent" invisible="'|offers_sent|' in null_fields"/>
+                                    <field name="median_hours_to_first_offer" invisible="'|median_hours_to_first_offer|' in null_fields"/>
+                                    <field name="avg_active_minutes_per_project" invisible="'|avg_active_minutes_per_project|' in null_fields"/>
+                                </group>
+                                <group string="Nástroje a AI">
+                                    <field name="tool_runs" invisible="'|tool_runs|' in null_fields"/>
+                                    <field name="tool_success_pct" invisible="'|tool_success_pct|' in null_fields"/>
+                                    <field name="prev_tool_success_pct" invisible="'|prev_tool_success_pct|' in null_fields"/>
+                                    <field name="tool_success_delta_pts" invisible="'|tool_success_delta_pts|' in null_fields"/>
+                                    <field name="tool_failures" invisible="'|tool_failures|' in null_fields"/>
+                                    <field name="errors_per_session" invisible="'|errors_per_session|' in null_fields"/>
+                                    <field name="ai_calls" invisible="'|ai_calls|' in null_fields"/>
+                                    <field name="prev_ai_calls" invisible="'|prev_ai_calls|' in null_fields"/>
+                                    <field name="ai_calls_delta_pct" invisible="'|ai_calls_delta_pct|' in null_fields"/>
+                                    <field name="ai_success_pct" invisible="'|ai_success_pct|' in null_fields"/>
+                                </group>
+                                <group string="Firmy a životný cyklus">
+                                    <field name="new_companies" invisible="'|new_companies|' in null_fields"/>
+                                    <field name="activated_companies" invisible="'|activated_companies|' in null_fields"/>
+                                    <field name="users_new" invisible="'|users_new|' in null_fields"/>
+                                    <field name="users_returning" invisible="'|users_returning|' in null_fields"/>
+                                    <field name="users_resurrected" invisible="'|users_resurrected|' in null_fields"/>
+                                    <field name="users_dormant" invisible="'|users_dormant|' in null_fields"/>
+                                    <field name="companies_new" invisible="'|companies_new|' in null_fields"/>
+                                    <field name="companies_returning" invisible="'|companies_returning|' in null_fields"/>
+                                    <field name="companies_resurrected" invisible="'|companies_resurrected|' in null_fields"/>
+                                    <field name="companies_dormant" invisible="'|companies_dormant|' in null_fields"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Firmy" name="companies" invisible="state == 'rejected'">
+                            <field name="company_line_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0" decoration-muted="internal">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="client_key" optional="hide"/>
+                                    <field name="internal" optional="show"/>
+                                    <field name="users_total" optional="show"/>
+                        <field name="active_users" invisible="'|active_users|' in null_fields"/>
+                        <field name="prev_active_users" invisible="'|prev_active_users|' in null_fields" optional="hide"/>
+                        <field name="active_hours" invisible="'|active_hours|' in null_fields"/>
+                        <field name="prev_active_hours" invisible="'|prev_active_hours|' in null_fields" optional="hide"/>
+                        <field name="sessions" invisible="'|sessions|' in null_fields" optional="hide"/>
+                        <field name="avg_session_minutes" invisible="'|avg_session_minutes|' in null_fields" optional="hide"/>
+                        <field name="active_days" invisible="'|active_days|' in null_fields"/>
+                        <field name="prev_active_days" invisible="'|prev_active_days|' in null_fields" optional="hide"/>
+                        <field name="projects_created" invisible="'|projects_created|' in null_fields"/>
+                        <field name="prev_projects_created" invisible="'|prev_projects_created|' in null_fields" optional="hide"/>
+                        <field name="projects_edited" invisible="'|projects_edited|' in null_fields" optional="hide"/>
+                        <field name="projects_completed" invisible="'|projects_completed|' in null_fields" optional="hide"/>
+                        <field name="offers_generated" invisible="'|offers_generated|' in null_fields"/>
+                        <field name="offers_sent" invisible="'|offers_sent|' in null_fields" optional="hide"/>
+                        <field name="median_hours_to_first_offer" invisible="'|median_hours_to_first_offer|' in null_fields" optional="hide"/>
+                        <field name="avg_active_minutes_per_project" invisible="'|avg_active_minutes_per_project|' in null_fields" optional="hide"/>
+                        <field name="tool_runs" invisible="'|tool_runs|' in null_fields" optional="hide"/>
+                        <field name="tool_success_pct" invisible="'|tool_success_pct|' in null_fields"/>
+                        <field name="prev_tool_success_pct" invisible="'|prev_tool_success_pct|' in null_fields" optional="hide"/>
+                        <field name="tool_failures" invisible="'|tool_failures|' in null_fields" optional="hide"/>
+                        <field name="errors_per_session" invisible="'|errors_per_session|' in null_fields" optional="hide"/>
+                        <field name="ai_calls" invisible="'|ai_calls|' in null_fields"/>
+                        <field name="prev_ai_calls" invisible="'|prev_ai_calls|' in null_fields" optional="hide"/>
+                        <field name="ai_success_pct" invisible="'|ai_success_pct|' in null_fields" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Používatelia" name="users" invisible="state == 'rejected'" groups="arcigy_client_crm.group_crm_manager">
+                            <field name="user_line_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0" decoration-muted="internal">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="contact_id" optional="show"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="client_key" optional="hide"/>
+                                    <field name="user_key" optional="hide"/>
+                                    <field name="role" optional="show"/>
+                                    <field name="internal" optional="show"/>
+                        <field name="active_users" invisible="'|active_users|' in null_fields" optional="hide"/>
+                        <field name="prev_active_users" invisible="'|prev_active_users|' in null_fields" optional="hide"/>
+                        <field name="active_hours" invisible="'|active_hours|' in null_fields"/>
+                        <field name="prev_active_hours" invisible="'|prev_active_hours|' in null_fields" optional="hide"/>
+                        <field name="sessions" invisible="'|sessions|' in null_fields" optional="hide"/>
+                        <field name="avg_session_minutes" invisible="'|avg_session_minutes|' in null_fields" optional="hide"/>
+                        <field name="active_days" invisible="'|active_days|' in null_fields"/>
+                        <field name="prev_active_days" invisible="'|prev_active_days|' in null_fields" optional="hide"/>
+                        <field name="projects_created" invisible="'|projects_created|' in null_fields"/>
+                        <field name="prev_projects_created" invisible="'|prev_projects_created|' in null_fields" optional="hide"/>
+                        <field name="projects_edited" invisible="'|projects_edited|' in null_fields" optional="hide"/>
+                        <field name="projects_completed" invisible="'|projects_completed|' in null_fields" optional="hide"/>
+                        <field name="offers_generated" invisible="'|offers_generated|' in null_fields"/>
+                        <field name="offers_sent" invisible="'|offers_sent|' in null_fields" optional="hide"/>
+                        <field name="median_hours_to_first_offer" invisible="'|median_hours_to_first_offer|' in null_fields" optional="hide"/>
+                        <field name="avg_active_minutes_per_project" invisible="'|avg_active_minutes_per_project|' in null_fields" optional="hide"/>
+                        <field name="tool_runs" invisible="'|tool_runs|' in null_fields" optional="hide"/>
+                        <field name="tool_success_pct" invisible="'|tool_success_pct|' in null_fields"/>
+                        <field name="prev_tool_success_pct" invisible="'|prev_tool_success_pct|' in null_fields" optional="hide"/>
+                        <field name="tool_failures" invisible="'|tool_failures|' in null_fields" optional="hide"/>
+                        <field name="errors_per_session" invisible="'|errors_per_session|' in null_fields" optional="hide"/>
+                        <field name="ai_calls" invisible="'|ai_calls|' in null_fields"/>
+                        <field name="prev_ai_calls" invisible="'|prev_ai_calls|' in null_fields" optional="hide"/>
+                        <field name="ai_success_pct" invisible="'|ai_success_pct|' in null_fields" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Nástroje" name="tools" invisible="state == 'rejected'">
+                            <field name="tool_line_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0" decoration-danger="success_pct &lt; 80 and runs &gt;= 5">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="name" string="Nástroj"/>
+                                    <field name="runs" invisible="'|runs|' in null_fields" string="Spustenia"/>
+                                    <field name="ok_count" invisible="'|ok_count|' in null_fields"/>
+                                    <field name="failed_count" invisible="'|failed_count|' in null_fields"/>
+                                    <field name="undone_count" invisible="'|undone_count|' in null_fields"/>
+                                    <field name="success_pct" invisible="'|success_pct|' in null_fields"/>
+                                    <field name="prev_runs" invisible="'|prev_runs|' in null_fields" optional="show"/>
+                                    <field name="prev_success_pct" invisible="'|prev_success_pct|' in null_fields" optional="show"/>
+                                    <field name="avg_duration_ms" invisible="'|avg_duration_ms|' in null_fields" optional="show"/>
+                                    <field name="users" invisible="'|users|' in null_fields" optional="show"/>
+                                    <field name="companies" invisible="'|companies|' in null_fields" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="MCP/REST" name="ai_tools" invisible="state == 'rejected'">
+                            <field name="ai_tool_line_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="name" string="Nástroj"/>
+                                    <field name="channel"/>
+                                    <field name="runs" invisible="'|runs|' in null_fields" string="Volania"/>
+                                    <field name="ok_count" invisible="'|ok_count|' in null_fields"/>
+                                    <field name="failed_count" invisible="'|failed_count|' in null_fields"/>
+                                    <field name="success_pct" invisible="'|success_pct|' in null_fields"/>
+                                    <field name="prev_runs" invisible="'|prev_runs|' in null_fields" string="Volania predtým" optional="show"/>
+                                    <field name="prev_success_pct" invisible="'|prev_success_pct|' in null_fields" optional="show"/>
+                                    <field name="avg_duration_ms" invisible="'|avg_duration_ms|' in null_fields" optional="show"/>
+                                    <field name="p95_duration_ms" invisible="'|p95_duration_ms|' in null_fields" optional="show"/>
+                                    <field name="companies" invisible="'|companies|' in null_fields" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="AI klienti" name="ai_clients" invisible="state == 'rejected'">
+                            <field name="ai_client_line_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="name" string="Aplikácia"/>
+                                    <field name="runs" invisible="'|runs|' in null_fields" string="Volania"/>
+                                    <field name="ok_count" invisible="'|ok_count|' in null_fields"/>
+                                    <field name="failed_count" invisible="'|failed_count|' in null_fields"/>
+                                    <field name="success_pct" invisible="'|success_pct|' in null_fields"/>
+                                    <field name="users" invisible="'|users|' in null_fields"/>
+                                    <field name="companies" invisible="'|companies|' in null_fields"/>
+                                    <field name="prev_runs" invisible="'|prev_runs|' in null_fields" string="Volania predtým"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Kohorty" name="cohorts" invisible="state == 'rejected'">
+                            <field name="cohort_ids" nolabel="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="null_fields" column_invisible="1"/>
+                                    <field name="week_start"/>
+                                    <field name="size"/>
+                                    <field name="pct_0" invisible="'|pct_0|' in null_fields"/>
+                                    <field name="pct_1" invisible="'|pct_1|' in null_fields"/>
+                                    <field name="pct_2" invisible="'|pct_2|' in null_fields"/>
+                                    <field name="pct_3" invisible="'|pct_3|' in null_fields"/>
+                                    <field name="pct_4" invisible="'|pct_4|' in null_fields"/>
+                                    <field name="pct_5" invisible="'|pct_5|' in null_fields"/>
+                                    <field name="pct_6" invisible="'|pct_6|' in null_fields"/>
+                                    <field name="pct_7" invisible="'|pct_7|' in null_fields"/>
+                                    <field name="retained_text" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Technické" name="technical">
+                            <group>
+                                <field name="report_id"/>
+                                <field name="period_type"/>
+                                <field name="environment"/>
+                                <field name="date_from"/>
+                                <field name="date_to"/>
+                                <field name="previous_date_from"/>
+                                <field name="previous_date_to"/>
+                                <field name="activity_tracked"/>
+                                <field name="received_at"/>
+                                <field name="generated_at"/>
+                                <field name="time_zone"/>
+                                <field name="payload_sha256"/>
+                                <field name="null_fields" string="Nemerané (null) hodnoty"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_graph" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.graph</field>
+        <field name="model">arcigy.usage.report</field>
+        <field name="arch" type="xml">
+            <graph string="Používanie v čase" type="line">
+                <field name="date_from" interval="week"/>
+                <field name="active_hours" type="measure"/>
+                <field name="active_users" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_pivot" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.pivot</field>
+        <field name="model">arcigy.usage.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Používanie appky">
+                <field name="date_from" interval="month" type="row"/>
+                <field name="period_type" type="col"/>
+                <field name="active_hours" type="measure"/>
+                <field name="active_users" type="measure"/>
+                <field name="projects_created" type="measure"/>
+                <field name="tool_success_pct" type="measure"/>
+                <field name="ai_calls" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_search" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.search</field>
+        <field name="model">arcigy.usage.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="report_id"/>
+                <filter name="week" string="Týždenné" domain="[('period_type', '=', 'week')]"/>
+                <filter name="month" string="Mesačné" domain="[('period_type', '=', 'month')]"/>
+                <separator/>
+                <filter name="prod" string="Produkcia" domain="[('environment', '=', 'prod')]"/>
+                <filter name="develop" string="Develop" domain="[('environment', 'ilike', 'dev')]"/>
+                <separator/>
+                <filter name="applied" string="Zapísané" domain="[('state', '=', 'applied')]"/>
+                <filter name="rejected" string="Odmietnuté" domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter name="group_period" string="Obdobie" context="{'group_by': 'period_type'}"/>
+                    <filter name="group_environment" string="Prostredie" context="{'group_by': 'environment'}"/>
+                    <filter name="group_date" string="Mesiac" context="{'group_by': 'date_from:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_arcigy_usage_report" model="ir.actions.act_window">
+        <field name="name">Reporty používania appky</field>
+        <field name="res_model">arcigy.usage.report</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="context">{'search_default_prod': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Zatiaľ neprišiel žiadny report</p>
+            <p>Arcigy Kitchen posiela týždenný a mesačný report používania sem automaticky.</p>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_line_list" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.line.list</field>
+        <field name="model">arcigy.usage.report.line</field>
+        <field name="arch" type="xml">
+            <list string="Riadky reportov" create="0" edit="0" delete="0" decoration-muted="internal">
+                <field name="null_fields" column_invisible="1"/>
+                <field name="report_id"/>
+                <field name="line_type"/>
+                <field name="name"/>
+                <field name="partner_id" optional="show"/>
+                <field name="contact_id" optional="hide" groups="arcigy_client_crm.group_crm_manager"/>
+                <field name="channel" optional="hide"/>
+                <field name="internal" optional="hide"/>
+                <field name="active_users" invisible="'|active_users|' in null_fields" optional="show"/>
+                <field name="active_hours" invisible="'|active_hours|' in null_fields" optional="show"/>
+                <field name="prev_active_hours" invisible="'|prev_active_hours|' in null_fields" optional="hide"/>
+                <field name="active_days" invisible="'|active_days|' in null_fields" optional="hide"/>
+                <field name="projects_created" invisible="'|projects_created|' in null_fields" optional="show"/>
+                <field name="offers_generated" invisible="'|offers_generated|' in null_fields" optional="show"/>
+                <field name="tool_success_pct" invisible="'|tool_success_pct|' in null_fields" optional="hide"/>
+                <field name="ai_calls" invisible="'|ai_calls|' in null_fields" optional="hide"/>
+                <field name="runs" invisible="'|runs|' in null_fields" optional="show"/>
+                <field name="success_pct" invisible="'|success_pct|' in null_fields" optional="show"/>
+                <field name="prev_runs" invisible="'|prev_runs|' in null_fields" optional="hide"/>
+                <field name="prev_success_pct" invisible="'|prev_success_pct|' in null_fields" optional="hide"/>
+                <field name="p95_duration_ms" invisible="'|p95_duration_ms|' in null_fields" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_line_pivot" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.line.pivot</field>
+        <field name="model">arcigy.usage.report.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Riadky reportov">
+                <field name="line_type" type="row"/>
+                <field name="name" type="row"/>
+                <field name="date_from" interval="week" type="col"/>
+                <field name="runs" type="measure"/>
+                <field name="success_pct" type="measure"/>
+                <field name="active_hours" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_line_graph" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.line.graph</field>
+        <field name="model">arcigy.usage.report.line</field>
+        <field name="arch" type="xml">
+            <graph string="Riadky reportov" type="bar">
+                <field name="name"/>
+                <field name="runs" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_arcigy_usage_report_line_search" model="ir.ui.view">
+        <field name="name">arcigy.usage.report.line.search</field>
+        <field name="model">arcigy.usage.report.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="report_id"/>
+                <filter name="type_company" string="Firmy" domain="[('line_type', '=', 'company')]"/>
+                <filter name="type_user" string="Používatelia" domain="[('line_type', '=', 'user')]"/>
+                <filter name="type_tool" string="Nástroje appky" domain="[('line_type', '=', 'tool')]"/>
+                <filter name="type_ai_tool" string="MCP/REST nástroje" domain="[('line_type', '=', 'ai_tool')]"/>
+                <filter name="type_ai_client" string="AI klienti" domain="[('line_type', '=', 'ai_client')]"/>
+                <separator/>
+                <filter name="week" string="Týždenné" domain="[('period_type', '=', 'week')]"/>
+                <filter name="month" string="Mesačné" domain="[('period_type', '=', 'month')]"/>
+                <separator/>
+                <filter name="prod" string="Produkcia" domain="[('environment', '=', 'prod')]"/>
+                <filter name="develop" string="Develop" domain="[('environment', 'ilike', 'dev')]"/>
+                <separator/>
+                <filter name="external" string="Bez interných" domain="[('internal', '=', False)]"/>
+                <group>
+                    <filter name="group_type" string="Typ" context="{'group_by': 'line_type'}"/>
+                    <filter name="group_name" string="Názov" context="{'group_by': 'name'}"/>
+                    <filter name="group_partner" string="Firma" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_report" string="Report" context="{'group_by': 'report_id'}"/>
+                    <filter name="group_week" string="Týždeň" context="{'group_by': 'date_from:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_arcigy_usage_report_line" model="ir.actions.act_window">
+        <field name="name">Riadky reportov používania</field>
+        <field name="res_model">arcigy.usage.report.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="context">{'search_default_prod': 1, 'search_default_external': 1}</field>
+    </record>
+
+    <menuitem id="menu_arcigy_usage_root" name="Používanie appky" parent="contacts.menu_contacts"
+              sequence="7" groups="arcigy_client_crm.group_crm_manager"/>
+    <menuitem id="menu_arcigy_usage_reports" name="Reporty" parent="menu_arcigy_usage_root"
+              action="action_arcigy_usage_report" sequence="1"/>
+    <menuitem id="menu_arcigy_usage_lines" name="Riadky" parent="menu_arcigy_usage_root"
+              action="action_arcigy_usage_report_line" sequence="2"/>
+</odoo>

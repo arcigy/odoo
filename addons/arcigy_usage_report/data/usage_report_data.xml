@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Where the Discuss summary of a new report goes and for which app environments. Change in Settings → Technical → Parameters. -->
+    <record id="param_channel" model="ir.config_parameter">
+        <field name="key">arcigy_usage_report.channel</field>
+        <field name="value">ranný-prehľad</field>
+    </record>
+    <record id="param_post_environments" model="ir.config_parameter">
+        <field name="key">arcigy_usage_report.post_environments</field>
+        <field name="value">prod</field>
+    </record>
+</odoo>
