@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_usage_report_manager,usage report manager,model_arcigy_usage_report,arcigy_client_crm.group_crm_manager,1,0,0,0
+access_usage_report_system,usage report system,model_arcigy_usage_report,base.group_system,1,1,1,1
+access_usage_report_line_manager,usage report line manager,model_arcigy_usage_report_line,arcigy_client_crm.group_crm_manager,1,0,0,0
+access_usage_report_line_system,usage report line system,model_arcigy_usage_report_line,base.group_system,1,1,1,1
+access_usage_report_cohort_manager,usage report cohort manager,model_arcigy_usage_report_cohort,arcigy_client_crm.group_crm_manager,1,0,0,0
+access_usage_report_cohort_system,usage report cohort system,model_arcigy_usage_report_cohort,base.group_system,1,1,1,1
