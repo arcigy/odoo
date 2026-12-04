@@ -1,6 +1,6 @@
 {
     "name": "Arcigy klienti",
-    "version": "19.0.1.3.0",
+    "version": "19.0.1.4.0",
     "summary": "Client-focused CRM on res.partner: contract, MRR and receivables per client",
     "category": "Sales/CRM",
     "license": "LGPL-3",
@@ -11,6 +11,7 @@
         "security/ir.model.access.csv",
         "data/crm_data.xml",
         "data/product_data.xml",
+        "data/mail_template_data.xml",
         "views/client_metric_views.xml",
         "views/res_partner_views.xml",
         "views/client_invoice_views.xml",
