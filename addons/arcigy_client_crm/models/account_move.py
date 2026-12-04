@@ -62,3 +62,11 @@ class AccountMove(models.Model):
             return seed
         date = self.date or self.invoice_date
         return seed if date and seed.startswith("%04d" % date.year) else last
+
+    def _get_mail_template(self):
+        """Client invoices go out with the Arcigy text (data/mail_template_data.xml) instead of Odoo's."""
+        template = super()._get_mail_template()
+        if template == self.env.ref("account.email_template_edi_invoice", raise_if_not_found=False):
+            # Until the module is upgraded after a deploy the record may not exist yet.
+            return self.env.ref("arcigy_client_crm.mail_template_arcigy_invoice", raise_if_not_found=False) or template
+        return template

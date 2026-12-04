@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The e-mail a client gets with an invoice (Odoslať). The text was approved by the owner on 4. 12. 2026;
+         it is not noupdate, so this file stays the one place to change it. -->
+    <record id="mail_template_arcigy_invoice" model="mail.template">
+        <field name="name">Arcigy: faktúra klientovi</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="email_from">{{ (object.invoice_user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to" eval="False"/>
+        <field name="use_default_to" eval="True"/>
+        <field name="subject">Faktúra {{ object.name or '' }} – {{ object.company_id.name }}</field>
+        <field name="description">Faktúra klientovi v prílohe, text schválený vlastníkom</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px 0px 12px 0px;">Dobrý deň,</p>
+    <p style="margin: 0px 0px 12px 0px;">
+        v prílohe Vám posielame faktúru č. <strong t-out="object.name or ''">20260003</strong>
+        na sumu <strong t-out="format_amount(object.amount_total, object.currency_id) or ''">1 400,00 €</strong>
+        so splatnosťou <strong t-out="format_date(object.invoice_date_due) or ''">18.12.2026</strong>.
+    </p>
+    <p style="margin: 0px 0px 12px 0px;">
+        Pri platbe prosím uveďte variabilný symbol <strong t-out="object.payment_reference or object.name or ''">20260003</strong>.
+        Platobné údaje nájdete na faktúre.
+    </p>
+    <p style="margin: 0px 0px 12px 0px;">Ak máte k faktúre otázku, stačí odpovedať na tento e-mail.</p>
+    <p style="margin: 0px;">S pozdravom<br/>Branislav Laubert<br/><t t-out="object.company_id.name or ''">Arcigy s. r. o.</t></p>
+</div>
+        </field>
+        <field name="report_template_ids" eval="[]"/>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>
