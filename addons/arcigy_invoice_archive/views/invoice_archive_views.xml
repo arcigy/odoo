@@ -5,7 +5,7 @@
         <field name="model">arcigy.invoice.archive</field>
         <field name="arch" type="xml">
             <list create="false" edit="false" delete="false"
-                  decoration-danger="state == 'error'" decoration-muted="state == 'skipped'" decoration-info="state == 'pending'">
+                  decoration-danger="state == 'error'" decoration-muted="state in ('skipped', 'replaced')" decoration-info="state == 'pending'">
                 <field name="move_name"/>
                 <field name="move_type"/>
                 <field name="partner_name"/>
@@ -115,7 +115,7 @@
                         <field name="arcigy_archive_message" readonly="1"/>
                     </p>
                     <field name="arcigy_archive_ids" readonly="1">
-                        <list decoration-danger="state == 'error'" decoration-muted="state == 'skipped'">
+                        <list decoration-danger="state == 'error'" decoration-muted="state in ('skipped', 'replaced')">
                             <field name="remote_path"/>
                             <field name="state" widget="badge"
                                    decoration-success="state == 'done'" decoration-danger="state == 'error'"/>

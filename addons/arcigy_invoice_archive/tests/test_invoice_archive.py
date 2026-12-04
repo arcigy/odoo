@@ -45,6 +45,12 @@ class FakeStorage:
             raise RemoteFileExists(path)
         self.files[path] = bytes(data)
 
+    def replace(self, path, data, expected_sha256):
+        current = self.files.get(path)
+        if current is None or hashlib.sha256(current).hexdigest() != expected_sha256:
+            raise StorageError("Súbor %s na Storage Boxe sa zmenil, nenahradil som ho." % path)
+        self.files[path] = bytes(data)
+
 
 @tagged("post_install", "-at_install")
 class TestInvoiceArchive(AccountTestInvoicingCommon):
@@ -166,21 +172,80 @@ class TestInvoiceArchive(AccountTestInvoicingCommon):
         self.assertIn(self._file_of(invoice), self.storage.files)
         self.assertIn(record.remote_path, invoice.arcigy_archive_message)
 
-    def test_reposted_invoice_keeps_the_first_file_and_adds_a_version(self):
+    def _correct(self, invoice, price):
+        invoice.button_draft()
+        invoice.invoice_line_ids.price_unit = price
+        invoice.action_post()
+        self._run_cron()
+
+    def test_invoice_corrected_before_the_client_got_it_keeps_only_the_issued_pdf(self):
+        invoice = self._invoice(price=100.0)
+        self._run_cron()
+
+        self._correct(invoice, 120.0)
+
+        self.assertEqual(list(self.storage.files), [self._file_of(invoice)], "No _v2 file for a PDF nobody got.")
+        self.assertEqual(self.storage.files[self._file_of(invoice)], invoice.invoice_pdf_report_id.raw)
+        current = invoice.arcigy_archive_ids.filtered(lambda r: r.state == "done")
+        self.assertEqual(current.remote_path, self._file_of(invoice))
+        self.assertEqual(sorted(invoice.arcigy_archive_ids.mapped("state")), ["done", "replaced"])
+        self.assertEqual(invoice.arcigy_archive_state, "done")
+
+        self.env["account.move.send"]._generate_and_send_invoices(invoice, sending_methods=["manual"])
+        self.assertEqual(self.storage.files[self._file_of(invoice)], invoice.invoice_pdf_report_id.raw,
+                         "The archived file is the PDF the client gets.")
+
+    def test_invoice_corrected_after_it_was_emailed_keeps_the_sent_pdf_and_adds_a_version(self):
         invoice = self._invoice(price=100.0)
         self._run_cron()
         first_path = self._file_of(invoice)
         first = self.storage.files[first_path]
+        self.partner_a.email = "client@example.com"
+        self.env["account.move.send"]._generate_and_send_invoices(invoice, sending_methods=["email"])
 
-        invoice.button_draft()
-        invoice.invoice_line_ids.price_unit = 120.0
-        invoice.action_post()
-        self._run_cron()
+        self._correct(invoice, 120.0)
 
-        self.assertEqual(self.storage.files[first_path], first, "The first PDF is never overwritten.")
+        self.assertEqual(self.storage.files[first_path], first, "The PDF the client got is never overwritten.")
         second_path = "2026/%s_v2.pdf" % invoice.name.replace("/", "-")
         self.assertEqual(self.storage.files[second_path], invoice.invoice_pdf_report_id.raw)
         self.assertEqual(sorted(invoice.arcigy_archive_ids.mapped("remote_path")), [first_path, second_path])
+
+    def test_replacement_interrupted_after_the_swap_is_finished_on_retry(self):
+        invoice = self._invoice(price=100.0)
+        self._run_cron()
+        original_write = ArcigyInvoiceArchive.write
+        calls = {"failed": False}
+
+        def write_fails_once_after_swap(records, vals):
+            if vals.get("state") == "replaced" and not calls["failed"]:
+                calls["failed"] = True
+                raise StorageError("connection lost")
+            return original_write(records, vals)
+
+        with patch.object(ArcigyInvoiceArchive, "write", write_fails_once_after_swap):
+            self._correct(invoice, 120.0)
+        self.assertTrue(calls["failed"])
+        new = invoice.arcigy_archive_ids.filtered(lambda r: r.state == "error")
+        self.assertTrue(new, "The interrupted record waits for a retry.")
+        new.sudo().next_attempt = fields.Datetime.now()
+
+        self._run_cron()
+
+        self.assertEqual(list(self.storage.files), [self._file_of(invoice)])
+        self.assertEqual(self.storage.files[self._file_of(invoice)], invoice.invoice_pdf_report_id.raw)
+        self.assertEqual(sorted(invoice.arcigy_archive_ids.mapped("state")), ["done", "replaced"])
+
+    def test_invoice_marked_sent_without_email_keeps_every_version(self):
+        invoice = self._invoice(price=100.0)
+        self._run_cron()
+        first = self.storage.files[self._file_of(invoice)]
+        self.env["account.move.send"]._generate_and_send_invoices(invoice, sending_methods=["manual"])
+
+        self._correct(invoice, 120.0)
+
+        self.assertEqual(self.storage.files[self._file_of(invoice)], first,
+                         "Printed or downloaded: the client may have it, so it stays.")
+        self.assertEqual(len(self.storage.files), 2)
 
     def test_an_existing_foreign_file_is_never_overwritten(self):
         invoice = self._invoice()
