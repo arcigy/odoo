@@ -10,16 +10,23 @@ What it sets up:
 - the Slovak chart of accounts, taxes and fiscal positions (`l10n_sk`), only on a company without
   journal entries;
 - customer payments posting to the outstanding receipts account, so partial payments reconcile;
-- the legal note on the fiscal position "Obchody s EU" (B2B services to other EU countries,
-  reverse charge);
-- the sales journal code, which is the invoice number prefix (only before the first posted invoice),
-  and a digits-only payment reference (`"payment_reference_model": "number"`), usable as the
-  variabilný symbol;
-- the sales tax of the invoice products (`"products"`; the two client-card products come from
-  `arcigy_client_crm`: monthly fee `ARC-MESACNE`, one-off fee `ARC-ZAVEDENIE`);
+- the legal note printed on invoices with the EU reverse-charge taxes (`"eu_reverse_charge_note"`,
+  on the taxes in `"eu_reverse_charge_taxes"`, default `["vy_eu_s"]`), so it appears once;
+- the sales journal code and a digits-only payment reference (`"payment_reference_model": "number"`),
+  usable as the variabilný symbol;
+- invoice numbers (`"invoice_numbering"`, only before the first posted invoice of the sales journal):
+  `"plain_numbers": true` gives one unbroken number per invoice (`20260001`, again from `0001` every
+  year), `"last_number_before_odoo"` is the last number issued elsewhere (eFaktúra, digits only) so
+  the first Odoo invoice of that year takes the next one, and `"credit_notes_in_invoice_series": true`
+  numbers credit notes in the same series (otherwise `D20260001`);
+- the sales tax and the printed name of the invoice products (`"products"`; the two client-card
+  products come from `arcigy_client_crm`: monthly fee `ARC-MESACNE`, one-off fee `ARC-ZAVEDENIE`);
 - how the PDF looks (`"presentation"`): paper format, layout, logo, payment QR code, amount in
   words, the Slovak date format (`04.12.2026`, this is the language setting, so Odoo screens
-  follow it too), currency words (`Päťsto eur`) and the label `IČO` (l10n_sk prints `ID`);
+  follow it too), currency words (`Päťsto eur`) and the label `IČO` (l10n_sk prints `ID`).
+  The Arcigy layout (`arcigy_client_crm.external_layout_arcigy` with the paper format
+  `arcigy_client_crm.paperformat_arcigy`) puts the document number at the top right, supplier and
+  customer side by side with IČO, DIČ and IČ DPH, and dates and payment details in one block;
 - the currencies offered on invoices (`"currencies"`);
 - each client company with its contract fields, payment term and an optional billing contact
   (`"invoice_contact"`, the address invoices go to).

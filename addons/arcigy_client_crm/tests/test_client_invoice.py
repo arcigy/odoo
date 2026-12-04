@@ -93,6 +93,12 @@ class TestClientInvoice(AccountTestInvoicingCommon):
         self.assertEqual(line.price_unit, 1000.0)
         self.assertNotIn("Doplatok", line.name)
 
+    def test_balance_note_writes_amounts_in_the_client_language(self):
+        self.env["res.lang"]._activate_lang("sk_SK")
+        (self.client | self.billing_contact).lang = "sk_SK"
+        line = self._line(self._create(include_monthly=False))
+        self.assertRegex(line.name, r"dohodnutá cena \D*1\s000,00\D*, predtým vyfakturované \D*600,00")
+
     def test_refund_and_cancel_return_the_setup_fee_to_be_invoiced(self):
         invoice = self._create(include_monthly=False)
         invoice.action_post()

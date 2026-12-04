@@ -179,9 +179,10 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
         fee = self.setup_fee
         if fee and self.currency_id.compare_amounts(self.setup_amount, fee) < 0:
             done = self.setup_fee_invoiced
+            lang_env = self.with_context(lang=lang).env  # amounts written as the client reads them
             name += "\nDoplatok: dohodnutá cena %s, predtým vyfakturované %s" % (
-                formatLang(self.env, fee, currency_obj=self.currency_id),
-                formatLang(self.env, done, currency_obj=self.currency_id),
+                formatLang(lang_env, fee, currency_obj=self.currency_id),
+                formatLang(lang_env, done, currency_obj=self.currency_id),
             )
         return name
 
