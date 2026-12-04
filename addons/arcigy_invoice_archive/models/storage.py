@@ -11,7 +11,8 @@ never in the database or in git:
     ARCIGY_INVOICE_ARCHIVE_ROOT                 folder inside the home directory, `faktury/vydane` in production
 
 Files are written once: a new file goes to a temporary name and is renamed to its final name only when no
-file of that name exists, so an archived invoice is never overwritten.
+file of that name exists, so an archived invoice is never overwritten by accident. The one exception is
+``replace``: a PDF that never reached the client gives way to its corrected version (see invoice_archive).
 """
 import base64
 import hashlib
@@ -199,6 +200,39 @@ class SftpStorage:
             raise
         except (OSError, EOFError) as error:
             raise StorageError("Zápis %s na Storage Box zlyhal: %s" % (path, error or type(error).__name__)) from error
+        if stored is None or hashlib.sha256(stored).hexdigest() != hashlib.sha256(data).hexdigest():
+            raise StorageError("Súbor %s na Storage Boxe sa po zápise nezhoduje s PDF v Odoo." % path)
+
+    def replace(self, path, data, expected_sha256):
+        """Replace the file at path, but only while it still holds the bytes with expected_sha256.
+
+        Used for an invoice PDF that never reached the client: the corrected PDF takes its place. The new
+        content is written next to it first; the old file is moved aside and put back if anything fails.
+        """
+        full = self._full(path)
+        directory, name = posixpath.split(full)
+        current = self.read(path)
+        if current is None or hashlib.sha256(current).hexdigest() != expected_sha256:
+            raise StorageError("Súbor %s na Storage Boxe sa zmenil, nenahradil som ho." % path)
+        token = uuid.uuid4().hex
+        temporary = posixpath.join(directory, ".%s.%s.part" % (name, token))
+        aside = posixpath.join(directory, ".%s.%s.old" % (name, token))
+        try:
+            with self.sftp.open(temporary, "wb") as handle:
+                handle.write(data)
+            self.sftp.rename(full, aside)
+            try:
+                self.sftp.rename(temporary, full)
+            except OSError:
+                self.sftp.rename(aside, full)
+                raise
+            self._remove_quietly(aside)
+            stored = self.read(path)
+        except StorageError:
+            raise
+        except (OSError, EOFError) as error:
+            self._remove_quietly(temporary)
+            raise StorageError("Nahradenie %s na Storage Boxe zlyhalo: %s" % (path, error or type(error).__name__)) from error
         if stored is None or hashlib.sha256(stored).hexdigest() != hashlib.sha256(data).hexdigest():
             raise StorageError("Súbor %s na Storage Boxe sa po zápise nezhoduje s PDF v Odoo." % path)
 

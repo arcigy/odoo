@@ -7,7 +7,10 @@ and the e-mail to the client carry identical bytes.
 - Posting an invoice only wakes the cron up; rendering and uploading happen later in the cron, so a slow or
   unreachable Storage Box never blocks or breaks posting.
 - Files are named ``<year>/<number>.pdf``. When an invoice is reset to draft and posted again, Odoo makes a
-  new PDF; it is stored as ``<number>_v2.pdf`` and the first file stays untouched. A file is never overwritten.
+  new PDF. If the client never got the previous PDF, the new one replaces it under the same name, so the
+  archive holds only what was really issued. If the client got it (it is attached to an e-mail sent from the
+  invoice, or the invoice was marked sent some other way), it stays untouched and the new PDF is stored as
+  ``<number>_v2.pdf``. A file the archive did not write is never overwritten.
 - Failures stay visible: the record and the invoice show the error, the cron retries with growing pauses and
   after three failed attempts the invoice gets a to-do activity that closes itself once the upload succeeds.
 """
@@ -55,7 +58,7 @@ class ArcigyInvoiceArchive(models.Model):
     version = fields.Integer(string="Verzia", readonly=True)
     remote_path = fields.Char(string="Súbor na Storage Boxe", readonly=True)
     state = fields.Selection(
-        [("pending", "Čaká"), ("done", "Uložené"), ("error", "Chyba"), ("skipped", "Netreba")],
+        [("pending", "Čaká"), ("done", "Uložené"), ("error", "Chyba"), ("skipped", "Netreba"), ("replaced", "Nahradené")],
         string="Stav",
         default="pending",
         required=True,
@@ -234,11 +237,48 @@ class ArcigyInvoiceArchive(models.Model):
         others = self.search([("move_id", "=", self.move_id.id), ("id", "!=", self.id), ("remote_path", "!=", False)])
         return max(others.mapped("version") or [0]) + 1
 
+    def _given_to_client(self):
+        """Whether the client may have this PDF, so it must stay in the archive as it is."""
+        self.ensure_one()
+        move = self.move_id
+        attachments = self.env["mail.message"].sudo().search(
+            [("model", "=", "account.move"), ("res_id", "=", move.id), ("attachment_ids", "!=", False)]
+        ).attachment_ids
+        sent = {hashlib.sha256(a.raw or b"").hexdigest() for a in attachments if a.mimetype == "application/pdf"}
+        if self.sha256 in sent:
+            return True
+        archived = set(self.search([("move_id", "=", move.id)]).mapped("sha256"))
+        # Marked sent without any archived PDF in an e-mail (printed, downloaded, sent by post): which
+        # version the client has is unknown, so none is replaced.
+        return bool(move.is_move_sent and not sent & archived)
+
+    def _unsent_previous(self):
+        """The stored PDF of the same invoice that the client never got, which this record replaces."""
+        previous = self.search(
+            [("move_id", "=", self.move_id.id), ("id", "!=", self.id), ("state", "=", "done"), ("remote_path", "!=", False)],
+            order="version desc, id desc",
+            limit=1,
+        )
+        if not previous or not previous.version or previous._given_to_client():
+            return self.browse()
+        return previous
+
     def _upload(self, storage):
         self.ensure_one()
         content = self.attachment_id.raw
         if not content or hashlib.sha256(content).hexdigest() != self.sha256:
             raise UserError(_("PDF faktúry %s sa v Odoo zmenilo alebo zmizlo.", self.move_name))
+        if not self.version:
+            previous = self._unsent_previous()
+            path = previous and "%d/%s" % (self._year(), remote_file_name(self.move_name, previous.version))
+            if previous and storage.location(path) == previous.remote_path:
+                existing = storage.read(path)
+                # Already swapped by an attempt that failed afterwards: the file holds this PDF.
+                if existing is None or hashlib.sha256(existing).hexdigest() != self.sha256:
+                    storage.replace(path, content, previous.sha256)
+                previous.write({"state": "replaced", "note": "Klient túto verziu nedostal, nahradila ju opravená."})
+                self._mark_done(storage.location(path), previous.version, "Nahradilo PDF, ktoré klient nedostal.")
+                return
         version = self.version or self._next_version()
         note = False
         while True:
@@ -255,7 +295,9 @@ class ArcigyInvoiceArchive(models.Model):
                     raise
                 note = "Súbor %s už existoval s iným obsahom, nechal som ho tak." % path
                 version += 1
-        path = storage.location(path)
+        self._mark_done(storage.location(path), version, note)
+
+    def _mark_done(self, path, version, note):
         self.write(
             {
                 "state": "done",
