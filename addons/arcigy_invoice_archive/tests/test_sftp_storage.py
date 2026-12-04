@@ -91,6 +91,39 @@ class TestSftpStorage(BaseCase):
 
         self.assertEqual(storage.sftp.files, {"2026/20260003.pdf": b"first"})
 
+    def test_replace_swaps_the_unchanged_file_without_leftovers(self):
+        storage = self._storage(root="faktury/vydane")
+        storage.put_new("2026/20260003.pdf", b"not sent")
+
+        storage.replace("2026/20260003.pdf", b"issued", hashlib.sha256(b"not sent").hexdigest())
+
+        self.assertEqual(storage.sftp.files, {"faktury/vydane/2026/20260003.pdf": b"issued"})
+
+    def test_replace_refuses_a_file_that_changed_meanwhile(self):
+        storage = self._storage()
+        storage.put_new("2026/20260003.pdf", b"someone else's")
+
+        with self.assertRaises(StorageError):
+            storage.replace("2026/20260003.pdf", b"issued", hashlib.sha256(b"not sent").hexdigest())
+
+        self.assertEqual(storage.sftp.files, {"2026/20260003.pdf": b"someone else's"})
+
+    def test_replace_puts_the_old_file_back_when_the_swap_fails(self):
+        storage = self._storage()
+        storage.put_new("2026/20260003.pdf", b"not sent")
+        original_rename = storage.sftp.rename
+
+        def rename_fails_on_part(old, new):
+            if old.endswith(".part"):
+                raise OSError("Failure")
+            return original_rename(old, new)
+
+        storage.sftp.rename = rename_fails_on_part
+        with self.assertRaises(StorageError):
+            storage.replace("2026/20260003.pdf", b"issued", hashlib.sha256(b"not sent").hexdigest())
+
+        self.assertEqual(storage.sftp.files, {"2026/20260003.pdf": b"not sent"}, "Old file back, nothing left over.")
+
     def test_rename_refused_because_of_a_concurrent_writer_reports_the_existing_file(self):
         storage = self._storage()
         original_open = storage.sftp.open
