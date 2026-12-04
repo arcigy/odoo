@@ -3,7 +3,7 @@
   "server": {
     "name": "Resend – faktury@invoice.arcigy.com",
     "smtp_host": "smtp.resend.com",
-    "smtp_port": 465,
+    "smtp_port": 2465,
     "smtp_encryption": "ssl",
     "smtp_user": "resend",
     "from_filter": "invoice.arcigy.com",

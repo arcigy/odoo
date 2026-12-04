@@ -10,7 +10,7 @@ an address of `arcigy.com`, which Cloudflare Email Routing receives.
 
 | Part | Where | Value |
 |---|---|---|
-| SMTP server | Odoo, Settings > Technical > Outgoing Mail Servers | `smtp.resend.com:465`, SSL/TLS, user `resend` |
+| SMTP server | Odoo, Settings > Technical > Outgoing Mail Servers | `smtp.resend.com:2465`, SSL/TLS, user `resend` (Hetzner blocks outgoing port 465; 2465 is Resend's alternative SSL port) |
 | SMTP password | same record (`smtp_pass`) | Resend API key with **Sending access** for `invoice.arcigy.com` only |
 | Sender check | `from_filter` of the server | `invoice.arcigy.com`: Odoo sends only From addresses of this domain through it |
 | Company e-mail | Arcigy s. r. o. | `faktury@arcigy.com`, the From of invoice mails before the rewrite below |
@@ -58,6 +58,11 @@ password, so later runs need no key.
 with the stored PDF of the newest posted invoice (or `ARCIGY_MAIL_TEST_INVOICE`) attached. The
 invoice does not change: no chatter message, not marked as sent. Without
 `ARCIGY_MAIL_TEST_SEND=1` it only prints what it would send.
+
+While there is no invoice yet, `ARCIGY_MAIL_TEST_SAMPLE=1` attaches the PDF of a sample draft
+invoice (no number, made-up customer, monthly fee product) that is created and rolled back in a
+savepoint, so nothing stays in the database. `ARCIGY_MAIL_TEST_PDF_OUT=/tmp/x.pdf` writes the
+attachment into the container to look at it before sending.
 
 ```sh
 docker exec -i -e ARCIGY_MAIL_TEST_TO=<owner address> <odoo-container> \
