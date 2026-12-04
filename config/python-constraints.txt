@@ -1,6 +1,9 @@
 # Exact versions installed on top of the pinned Odoo base image, captured from the
 # running arcigy-odoo container on 2026-10-17. Keeps rebuilds byte-for-byte on the
 # same Python dependencies instead of resolving newer transitive releases.
+# 2026-12-04: paramiko, bcrypt, cffi, pycparser and pynacl added for arcigy_invoice_archive (SFTP).
+bcrypt==4.3.0
+cffi==1.17.1
 google-api-core==2.31.0
 google-api-python-client==2.175.0
 google-auth==2.56.0
@@ -10,8 +13,11 @@ googleapis-common-protos==1.75.0
 httplib2==0.32.0
 oauthlib==3.3.1
 openpyxl==3.1.5
+paramiko==3.5.1
 proto-plus==1.28.1
 protobuf==7.35.1
+pycparser==2.22
+pynacl==1.5.0
 pyparsing==3.3.2
 requests==2.34.2
 requests-oauthlib==2.0.0

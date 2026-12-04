@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcigy_invoice_archive_list" model="ir.ui.view">
+        <field name="name">arcigy.invoice.archive.list</field>
+        <field name="model">arcigy.invoice.archive</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false"
+                  decoration-danger="state == 'error'" decoration-muted="state == 'skipped'" decoration-info="state == 'pending'">
+                <field name="move_name"/>
+                <field name="move_type"/>
+                <field name="partner_name"/>
+                <field name="remote_path"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'" decoration-danger="state == 'error'" decoration-info="state == 'pending'"/>
+                <field name="uploaded_at"/>
+                <field name="attempts" optional="hide"/>
+                <field name="last_error" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_arcigy_invoice_archive_form" model="ir.ui.view">
+        <field name="name">arcigy.invoice.archive.form</field>
+        <field name="model">arcigy.invoice.archive</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <header>
+                    <button name="action_retry_now" type="object" string="Skúsiť znova teraz" class="btn-primary"
+                            invisible="state not in ('pending', 'error')" groups="account.group_account_invoice"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                        <field name="last_error"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="move_id"/>
+                            <field name="move_name"/>
+                            <field name="move_type"/>
+                            <field name="partner_name"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="remote_path"/>
+                            <field name="version"/>
+                            <field name="uploaded_at"/>
+                            <field name="attempts"/>
+                            <field name="next_attempt" invisible="state not in ('pending', 'error')"/>
+                            <field name="note" invisible="not note"/>
+                        </group>
+                    </group>
+                    <group string="PDF">
+                        <field name="attachment_id"/>
+                        <field name="size"/>
+                        <field name="sha256"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_arcigy_invoice_archive_search" model="ir.ui.view">
+        <field name="name">arcigy.invoice.archive.search</field>
+        <field name="model">arcigy.invoice.archive</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="move_name"/>
+                <field name="partner_name"/>
+                <field name="remote_path"/>
+                <filter name="filter_error" string="Chyby" domain="[('state', '=', 'error')]"/>
+                <filter name="filter_pending" string="Čaká" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_done" string="Uložené" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_state" string="Stav" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_arcigy_invoice_archive" model="ir.actions.act_window">
+        <field name="name">Faktúry na Storage Boxe</field>
+        <field name="res_model">arcigy.invoice.archive</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Zatiaľ žiadna faktúra</p>
+            <p>Každá zaúčtovaná faktúra a dobropis sa do pár minút uloží ako PDF na Storage Box (rok/číslo.pdf).</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_arcigy_invoice_archive" name="Faktúry na Storage Boxe"
+              parent="account.menu_finance_receivables" action="action_arcigy_invoice_archive" sequence="90"/>
+
+    <record id="view_move_form_arcigy_invoice_archive" model="ir.ui.view">
+        <field name="name">account.move.form.arcigy.invoice.archive</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="before">
+                <field name="arcigy_archive_enabled" invisible="1"/>
+                <field name="arcigy_archive_state" invisible="1"/>
+                <div class="alert alert-danger d-flex align-items-center gap-2" role="alert"
+                     invisible="arcigy_archive_state != 'error'">
+                    <field name="arcigy_archive_message" class="flex-grow-1"/>
+                    <button name="action_arcigy_archive_retry" type="object" string="Skúsiť znova"
+                            class="btn btn-sm btn-secondary" groups="account.group_account_invoice"/>
+                </div>
+            </xpath>
+            <xpath expr="//page[@id='other_tab']" position="after">
+                <page id="arcigy_invoice_archive" name="arcigy_invoice_archive" string="Storage Box"
+                      invisible="not arcigy_archive_enabled or (state != 'posted' and not arcigy_archive_ids)">
+                    <p class="text-muted" invisible="arcigy_archive_state == 'error'">
+                        <field name="arcigy_archive_message" readonly="1"/>
+                    </p>
+                    <field name="arcigy_archive_ids" readonly="1">
+                        <list decoration-danger="state == 'error'" decoration-muted="state == 'skipped'">
+                            <field name="remote_path"/>
+                            <field name="state" widget="badge"
+                                   decoration-success="state == 'done'" decoration-danger="state == 'error'"/>
+                            <field name="uploaded_at"/>
+                            <field name="last_error"/>
+                            <field name="note" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_company_form_arcigy_invoice_archive" model="ir.ui.view">
+        <field name="name">res.company.form.arcigy.invoice.archive</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="arcigy_invoice_archive"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Runs every 5 minutes and right after an invoice is posted (ir.cron._trigger in account.move._post). -->
+    <record id="cron_archive_invoices" model="ir.cron">
+        <field name="name">Arcigy: faktúry na Storage Box</field>
+        <field name="model_id" ref="model_arcigy_invoice_archive"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_archive_invoices()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>
