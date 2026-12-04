@@ -1,19 +1,25 @@
 # Arcigy outgoing mail
 
-Odoo sends e-mail (first of all invoices to clients) from `faktury@arcigy.com` through
-[Resend](https://resend.com) over SMTP. DNS for `arcigy.com` stays on Cloudflare.
+Odoo sends e-mail (first of all invoices to clients) as `"Arcigy s. r. o." <faktury@invoice.arcigy.com>`
+through [Resend](https://resend.com) over SMTP. Replies go to `faktury@arcigy.com`. DNS stays on
+Cloudflare.
+
+Resend has the subdomain `invoice.arcigy.com` verified (not `arcigy.com`), and Resend only sends
+From addresses of a verified domain. `invoice.arcigy.com` has no MX record, so replies must go to
+an address of `arcigy.com`, which Cloudflare Email Routing receives.
 
 | Part | Where | Value |
 |---|---|---|
 | SMTP server | Odoo, Settings > Technical > Outgoing Mail Servers | `smtp.resend.com:465`, SSL/TLS, user `resend` |
-| SMTP password | same record (`smtp_pass`) | Resend API key with **Sending access** for `arcigy.com` only |
-| Sender | company e-mail of Arcigy s. r. o. | `faktury@arcigy.com` (From and Reply-To of invoice mails) |
-| Sender check | `from_filter` of the server | `arcigy.com`: Odoo sends only From addresses of this domain through it |
-| Domain authentication | Cloudflare DNS of `arcigy.com` | Resend DKIM (`resend._domainkey`) and the return path subdomain (`send`), DMARC `_dmarc` |
-| Replies | Cloudflare Email Routing | `faktury@arcigy.com` is forwarded to the owner's mailbox |
+| SMTP password | same record (`smtp_pass`) | Resend API key with **Sending access** for `invoice.arcigy.com` only |
+| Sender check | `from_filter` of the server | `invoice.arcigy.com`: Odoo sends only From addresses of this domain through it |
+| Company e-mail | Arcigy s. r. o. | `faktury@arcigy.com`, the From of invoice mails before the rewrite below |
+| Alias domain | Settings > Technical > Alias Domains, set on the company | `arcigy.com`: default from `faktury@invoice.arcigy.com` (replaces every From the filter refuses, the display name stays), catchall `faktury` (Reply-To `faktury@arcigy.com`), bounce `bounce` |
+| Domain authentication | Cloudflare DNS (added 17. 10. 2026 for Resend) | DKIM `resend._domainkey.invoice`, return path `send.invoice` and `rsend.invoice` (CNAME to Resend), DMARC from `_dmarc.arcigy.com` |
+| Replies | Cloudflare Email Routing | rule `faktury@arcigy.com` forwards to the owner's mailbox |
 
 The Arcigy invoice PDF layout prints no e-mail address, so the company e-mail changes nothing
-on the PDF.
+on the PDF. Reply-To shows the name of the message author (the Odoo user who sends).
 
 ## What changes when the server works
 
@@ -48,7 +54,7 @@ password, so later runs need no key.
 
 ## Check a sent e-mail
 
-In the received message: `spf=pass`, `dkim=pass header.d=arcigy.com`, `dmarc=pass` in
+In the received message: `spf=pass`, `dkim=pass header.d=invoice.arcigy.com`, `dmarc=pass` in
 `Authentication-Results`. In Gmail: the three dots > "Show original".
 
 ## Restored copies

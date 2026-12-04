@@ -76,19 +76,40 @@ for other in others:
     log(f"note: another active mail server stays as it is: {other.name!r} ({other.smtp_host}, from {other.from_filter or 'any'})")
 
 # 3. The sender. The invoice templates use the salesperson's e-mail, then the company e-mail;
-#    our users have none, so the company e-mail becomes the From and Reply-To of invoice mails.
+#    our users have none, so the company e-mail is the From of invoice mails.
 company = env.company
 if config.get("company_email"):
     ensure_values(company, {"email": config["company_email"]}, f"company {company.name}")
 
-# 4. Optional: the periodic digest only goes to internal bot users, it would only bounce.
+# 4. The alias domain of the company. Its default_from replaces every From the server's
+#    from_filter does not allow (the display name stays), and its catchall is the Reply-To.
+#    So mail can leave from a sending subdomain while replies go to a routed address.
+alias_config = config.get("alias_domain")
+if alias_config:
+    AliasDomain = env["mail.alias.domain"].sudo()
+    alias_domain = AliasDomain.search([("name", "=", alias_config["name"])], limit=1)
+    alias_values = {key: alias_config[key] for key in ("catchall_alias", "bounce_alias", "default_from") if alias_config.get(key)}
+    if not alias_domain:
+        alias_domain = AliasDomain.create({"name": alias_config["name"], **alias_values})
+        log(f"alias domain {alias_domain.name}: created (default from {alias_domain.default_from_email}, replies to {alias_domain.catchall_email})")
+    else:
+        ensure_values(alias_domain, alias_values, f"alias domain {alias_domain.name}")
+    if company.alias_domain_id != alias_domain:
+        if company.alias_domain_id:
+            log(f"company {company.name}: alias domain {company.alias_domain_id.name} replaced")
+        company.alias_domain_id = alias_domain
+        log(f"company {company.name}: alias domain {alias_domain.name}")
+    if not env["ir.mail_server"]._match_from_filter(alias_domain.default_from_email, server.from_filter):
+        raise SystemExit(f"default from {alias_domain.default_from_email} does not match the server filter {server.from_filter}")
+
+# 5. Optional: the periodic digest only goes to internal bot users, it would only bounce.
 if config.get("digest_active") is not None:
     wanted = "activated" if config["digest_active"] else "deactivated"
     for digest in env["digest.digest"].sudo().search([("state", "!=", wanted)]):
         digest.state = wanted
         log(f"digest {digest.name!r}: {wanted}")
 
-# 5. Log in to the server and check that it accepts our sender. No e-mail is sent.
+# 6. Log in to the server and check that it accepts our sender. No e-mail is sent.
 if config.get("test_connection", True):
     try:
         server.test_smtp_connection()
