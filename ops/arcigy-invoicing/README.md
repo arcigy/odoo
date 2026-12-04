@@ -69,4 +69,27 @@ not). It creates draft invoices, by default one per fee with its own taxable sup
 the period for the monthly fee, the issue date for the one-off fee). Everything else (dates,
 terms, notes, lines) is edited on the invoice; "Potvrdiť" posts it and "Tlač" gives the PDF.
 
+## Automatic monthly invoices
+
+Contact > tab "Arcigy klient" > "Automatická mesačná faktúra" (off by default, accounting users
+only, company Arcigy s. r. o. only: `res.company.arcigy_auto_invoicing`, set by the module for
+IČ DPH SK2122784257). The cron "Arcigy: automatické mesačné faktúry" runs every hour; from 7:00
+(Europe/Bratislava) on the 1st it issues the invoice for that month in advance, made by the same
+wizard logic as "Vystaviť faktúru" (MRR, client currency, product taxes and fiscal position,
+payment term, taxable supply date = last day of the month, variable symbol = number), posts it
+and e-mails it to the billing contact with the approved template. The Storage Box archive stores
+the PDF on its own. Results and errors go to the Discuss channel #financie.
+
+- One invoice per client and month: every customer invoice with the monthly fee carries its month
+  (`account.move.arcigy_monthly_period`; set by the wizard, otherwise the month of the supply
+  date) and a unique index allows one invoice per client and month that is neither cancelled nor
+  fully credited. The wizard refuses a month that is already invoiced.
+- "Fakturovať automaticky od" is the first month the cron may invoice. Switching on sets it to the
+  month after the last invoiced one, at the earliest next month; switching off clears it, so the
+  months in between are never caught up. The cron only moves forward (after the last month with
+  any invoice), catches up missed months in order, at most 3 at once.
+- One client and month is one transaction: invoice, PDF and the queued e-mail, or nothing (no
+  draft, no used number). A failed e-mail leaves the posted invoice, is reported and is retried
+  every hour; sending it by hand ("Poslať") also counts. The same error is reported once.
+
 The config holds company bank details and client data: never commit it.

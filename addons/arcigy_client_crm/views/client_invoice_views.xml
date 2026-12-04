@@ -8,6 +8,12 @@
             <field name="arcigy_mrr" position="after">
                 <field name="arcigy_setup_fee"/>
                 <field name="arcigy_setup_fee_invoiced_before" invisible="not arcigy_setup_fee"/>
+                <field name="arcigy_auto_invoice" invisible="not arcigy_client_key" groups="account.group_account_invoice"/>
+                <field name="arcigy_auto_invoice_from" invisible="not arcigy_auto_invoice" groups="account.group_account_invoice"/>
+                <field name="arcigy_last_invoiced_month" invisible="not arcigy_client_key"
+                       groups="account.group_account_invoice,account.group_account_readonly"/>
+                <field name="arcigy_auto_invoice_error" invisible="not arcigy_auto_invoice_error" class="text-danger"
+                       groups="account.group_account_invoice"/>
             </field>
             <field name="arcigy_amount_due" position="before">
                 <field name="arcigy_setup_fee_invoiced" invisible="not arcigy_setup_fee"/>

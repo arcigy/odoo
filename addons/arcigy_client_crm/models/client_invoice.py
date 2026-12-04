@@ -147,7 +147,10 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
             wizard.period_start = fields.Date.start_of(today, "month")
             wizard.period_end = fields.Date.end_of(today, "month")
             wizard.monthly_amount = partner.arcigy_mrr
-            wizard.include_monthly = bool(partner.arcigy_mrr)
+            # A month that already has its invoice (by hand or automatic) is not offered again.
+            wizard.include_monthly = bool(partner.arcigy_mrr) and not (
+                partner and partner._arcigy_month_invoice(wizard.period_start)
+            )
             # Not stored and not tied to invoice lines: re-read it, an invoice may have been made
             # earlier in this transaction (several wizards in a row must not invoice the fee twice).
             partner.invalidate_recordset(["arcigy_setup_fee_invoiced", "arcigy_setup_fee_remaining"])
@@ -194,6 +197,13 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
                 raise UserError("Obdobie mesačného poplatku musí mať začiatok aj koniec a koniec nesmie byť pred začiatkom.")
             if self.monthly_amount <= 0:
                 raise UserError("Suma mesačného poplatku musí byť kladná. Doplňte MRR na karte klienta alebo sumu tu.")
+            done = self.partner_id._arcigy_month_invoice(self.period_start)
+            if done:
+                raise UserError(
+                    "Mesačný poplatok za %s už je vyfakturovaný (%s). Klient dostane za jeden mesiac len jednu faktúru; "
+                    "opravu urobte dobropisom k tejto faktúre."
+                    % (fields.Date.start_of(self.period_start, "month").strftime("%m/%Y"), done[0].display_name)
+                )
         if self.include_setup and self.setup_amount <= 0:
             raise UserError("Suma jednorazového poplatku musí byť kladná.")
 
@@ -213,6 +223,8 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
             "name": self._monthly_line_name(product),
             "quantity": 1,
             "price_unit": self.monthly_amount,
+            # The invoiced month: one invoice per client and month (models/monthly_invoice.py).
+            "arcigy_period_start": fields.Date.start_of(self.period_start, "month"),
         })
 
     def _prepare_invoices(self):
@@ -225,7 +237,8 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
         items = setup + monthly
         return [([line for line, _date in items], items[-1][1])]
 
-    def action_create_invoice(self):
+    def _create_invoices(self, extra_values=None, automatic=False):
+        """Draft invoices from the wizard values; the automatic monthly invoice uses this too."""
         self.ensure_one()
         self._check_values()
         partner = self.partner_id
@@ -238,16 +251,21 @@ class ArcigyClientInvoiceWizard(models.TransientModel):
                 "taxable_supply_date": supply_date or self.invoice_date,
                 "currency_id": self.currency_id.id,
                 "invoice_line_ids": lines,
+                **(extra_values or {}),
             }
             for lines, supply_date in self._prepare_invoices()
         ])
-        partner.message_post(
-            body="Vytvorené návrhy faktúr: %s." % ", ".join(
+        if not automatic:  # the automatic invoice logs itself once it is posted and has its number
+            summary = ", ".join(
                 "%s (%s)" % (invoice.display_name, formatLang(self.env, invoice.amount_total, currency_obj=invoice.currency_id))
                 for invoice in invoices
-            ),
-            subtype_xmlid="mail.mt_note",
-        )
+            )
+            partner.message_post(body="Vytvorené návrhy faktúr: %s." % summary, subtype_xmlid="mail.mt_note")
+        return invoices
+
+    def action_create_invoice(self):
+        self.ensure_one()
+        invoices = self._create_invoices()
         form_view = self.env.ref("account.view_move_form").id
         if len(invoices) == 1:
             return {
