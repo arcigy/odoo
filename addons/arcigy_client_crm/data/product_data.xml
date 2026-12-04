@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Invoice items made from the client card. Taxes are company data: ops/arcigy-invoicing sets them. -->
+    <data noupdate="1">
+        <record id="product_arcigy_monthly_fee" model="product.product">
+            <field name="name">Arcigy – mesačný poplatok za používanie aplikácie</field>
+            <field name="default_code">ARC-MESACNE</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="list_price">0</field>
+        </record>
+        <record id="product_arcigy_setup_fee" model="product.product">
+            <field name="name">Arcigy – jednorazový poplatok za zavedenie aplikácie</field>
+            <field name="default_code">ARC-ZAVEDENIE</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="list_price">0</field>
+        </record>
+    </data>
+</odoo>

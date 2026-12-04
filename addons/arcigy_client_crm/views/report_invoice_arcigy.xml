@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Arcigy document layout: logo and document number at the top, supplier and customer side by side,
+        dates and payment details in one place, the company's legal line in the footer.
+        The company uses it when its "external_report_layout_id" is this view (ops/arcigy-invoicing sets it).
+    -->
+    <template id="external_layout_arcigy">
+        <div t-attf-class="header o_company_#{company.id}_layout o_arcigy_header">
+            <table class="o_arcigy_header_table o_ignore_layout_styling">
+                <tr>
+                    <td class="o_arcigy_logo_cell">
+                        <img t-if="company.logo" class="o_arcigy_logo" t-att-src="image_data_uri(company.logo)" alt="Logo"/>
+                    </td>
+                    <td class="o_arcigy_title_cell">
+                        <div class="o_arcigy_title" t-out="layout_document_title"/>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div t-attf-class="article o_report_layout_standard o_table_standard o_arcigy_layout o_company_#{company.id}_layout"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-if="not arcigy_parties">
+                <!-- Documents without their own supplier/customer block: company and recipient as usual. -->
+                <div class="o_arcigy_company_block">
+                    <span t-field="company.partner_id" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": true}'/>
+                </div>
+                <t t-call="web.address_layout"/>
+            </t>
+            <t t-out="0"/>
+        </div>
+        <div t-attf-class="footer o_company_#{company.id}_layout o_arcigy_footer">
+            <table class="o_arcigy_footer_table o_ignore_layout_styling">
+                <tr>
+                    <td>
+                        <span t-out="company.name"/>
+                        <t t-if="company.street"> · <span t-out="company.street"/></t>
+                        <t t-if="company.city"> · <span t-out="company.zip"/> <span t-out="company.city"/></t>
+                        <t t-if="company.company_registry"> · IČO <span t-out="company.company_registry"/></t>
+                        <br t-if="'trade_registry' in company._fields and company.trade_registry"/>
+                        <t t-if="'trade_registry' in company._fields and company.trade_registry">
+                            Zapísaná v Obchodnom registri: <span t-out="company.trade_registry"/>
+                        </t>
+                        <!-- No e-mail here: the owner wants only the website in the footer. -->
+                        <br t-if="company.website"/>
+                        <span t-if="company.website" t-out="company.website.replace('https://', '').replace('http://', '')"/>
+                    </td>
+                    <td class="o_arcigy_page_cell">
+                        <t t-if="report_type == 'pdf'">Strana <span class="page"/> / <span class="topage"/></t>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- A4 with a top margin that fits the slim Arcigy header (the standard A4 leaves 52 mm). -->
+    <record id="paperformat_arcigy" model="report.paperformat">
+        <field name="name">A4 Arcigy</field>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">30</field>
+        <field name="margin_bottom">28</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+        <field name="css_margins" eval="True"/>
+    </record>
+
+    <record id="report_layout_arcigy" model="report.layout">
+        <field name="name">Arcigy</field>
+        <field name="sequence">90</field>
+        <field name="view_id" ref="external_layout_arcigy"/>
+    </record>
+
+    <!-- Supplier and customer, each with IČO, DIČ and IČ DPH. -->
+    <template id="report_invoice_parties">
+        <t t-set="supplier" t-value="o.company_id"/>
+        <t t-set="customer" t-value="o.partner_id.commercial_partner_id"/>
+        <table class="o_arcigy_parties o_ignore_layout_styling">
+            <tr>
+                <td class="o_arcigy_party">
+                    <div class="o_arcigy_label">Dodávateľ</div>
+                    <div class="o_arcigy_name" t-out="supplier.name"/>
+                    <div t-field="supplier.partner_id" t-options='{"widget": "contact", "fields": ["address"], "no_marker": true}'/>
+                    <table class="o_arcigy_ids o_ignore_layout_styling">
+                        <tr t-if="supplier.company_registry"><th>IČO</th><td t-out="supplier.company_registry"/></tr>
+                        <tr t-if="'income_tax_id' in supplier._fields and supplier.income_tax_id"><th>DIČ</th><td t-out="supplier.income_tax_id"/></tr>
+                        <tr t-if="supplier.vat"><th>IČ DPH</th><td t-out="supplier.vat"/></tr>
+                    </table>
+                </td>
+                <td class="o_arcigy_gap"/>
+                <td class="o_arcigy_party">
+                    <div class="o_arcigy_label">Odberateľ</div>
+                    <div class="o_arcigy_name" t-out="customer.name"/>
+                    <div t-if="o.partner_id != customer and o.partner_id.name" t-out="o.partner_id.name"/>
+                    <div t-if="o.partner_id.street" t-field="o.partner_id" t-options='{"widget": "contact", "fields": ["address"], "no_marker": true}'/>
+                    <div t-else="" t-field="o.commercial_partner_id" t-options='{"widget": "contact", "fields": ["address"], "no_marker": true}'/>
+                    <table class="o_arcigy_ids o_ignore_layout_styling">
+                        <tr t-if="customer.company_registry"><th>IČO</th><td t-out="customer.company_registry"/></tr>
+                        <tr t-if="customer.vat"><th>IČ DPH</th><td t-out="customer.vat"/></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <!-- Dates on the left, how to pay on the right. -->
+    <template id="report_invoice_details">
+        <table class="o_arcigy_details o_ignore_layout_styling">
+            <tr>
+                <td class="o_arcigy_details_col">
+                    <table class="o_arcigy_kv o_ignore_layout_styling">
+                        <tr t-if="o.invoice_date">
+                            <th>Dátum vystavenia</th><td><span t-field="o.invoice_date"/></td>
+                        </tr>
+                        <tr t-if="o.taxable_supply_date">
+                            <th>Dátum dodania</th><td><span t-field="o.taxable_supply_date"/></td>
+                        </tr>
+                        <tr t-if="o.invoice_date_due and o.move_type == 'out_invoice'">
+                            <th>Dátum splatnosti</th><td class="o_arcigy_strong"><span t-field="o.invoice_date_due"/></td>
+                        </tr>
+                        <tr t-if="o.reversed_entry_id">
+                            <th>K faktúre</th><td t-out="o.reversed_entry_id.name"/>
+                        </tr>
+                        <tr t-if="o.ref">
+                            <th>Referencia</th><td><span t-field="o.ref"/></td>
+                        </tr>
+                    </table>
+                </td>
+                <td class="o_arcigy_gap"/>
+                <td class="o_arcigy_details_col">
+                    <table class="o_arcigy_kv o_ignore_layout_styling" t-if="o.move_type == 'out_invoice'">
+                        <tr><th>Forma úhrady</th><td>Bankový prevod</td></tr>
+                        <tr t-if="o.partner_bank_id"><th>IBAN</th><td class="o_arcigy_strong text-nowrap"><span t-field="o.partner_bank_id"/></td></tr>
+                        <tr t-if="o.partner_bank_id.bank_bic"><th>SWIFT/BIC</th><td t-out="o.partner_bank_id.bank_bic"/></tr>
+                        <tr t-if="o.payment_reference"><th>Variabilný symbol</th><td class="o_arcigy_strong" t-out="o.payment_reference"/></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_invoice_document_arcigy" inherit_id="account.report_invoice_document">
+        <xpath expr="//t[@t-set='forced_vat']" position="after">
+            <t t-set="arcigy_layout" t-value="o.company_id.external_report_layout_id.key == 'arcigy_client_crm.external_layout_arcigy'"/>
+            <t t-if="arcigy_layout">
+                <t t-set="arcigy_parties" t-value="True"/>
+                <t t-call="arcigy_client_crm.report_invoice_parties"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="before">
+            <t t-if="arcigy_layout" t-call="arcigy_client_crm.report_invoice_details"/>
+        </xpath>
+    </template>
+</odoo>

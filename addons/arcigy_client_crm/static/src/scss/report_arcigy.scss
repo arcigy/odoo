@@ -1,0 +1,116 @@
+// Arcigy invoice layout (wkhtmltopdf): plain tables, no flexbox.
+$arcigy-ink: #1C1A17;
+$arcigy-accent: #A64B29;
+$arcigy-muted: #6b6660;
+$arcigy-line: #d9d4cc;
+
+.o_arcigy_header_table,
+.o_arcigy_parties,
+.o_arcigy_details,
+.o_arcigy_footer_table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+// Plain layout tables: no borders anywhere (wkhtmltopdf draws Bootstrap's "solid 0" row borders), labels
+// left aligned.
+.o_arcigy_header_table,
+.o_arcigy_parties,
+.o_arcigy_ids,
+.o_arcigy_details,
+.o_arcigy_kv,
+.o_arcigy_footer_table {
+    border: 0 none !important;
+    > tbody,
+    > tbody > tr,
+    > tr {
+        border: 0 none !important;
+    }
+    > tbody > tr > td,
+    > tbody > tr > th,
+    > tr > td,
+    > tr > th {
+        border: 0 none !important;
+        text-align: left;
+        background: transparent;
+    }
+}
+
+.o_arcigy_header {
+    .o_arcigy_logo_cell { vertical-align: middle; }
+    .o_arcigy_logo { max-height: 44px; }
+    .o_arcigy_header_table td.o_arcigy_title_cell { text-align: right; vertical-align: middle; white-space: nowrap; }
+    .o_arcigy_title { font-size: 22px; font-weight: 600; color: $arcigy-ink; letter-spacing: 0.01em; }
+    border-bottom: 2px solid $arcigy-accent;
+    padding-bottom: 8px;
+}
+
+.o_arcigy_layout {
+    color: $arcigy-ink;
+
+    // The standard blocks this layout replaces or does not want twice.
+    #informations,
+    p[name='payment_communication'],
+    p[name='trade_registry'],
+    #qrcode_odoo_logo {
+        display: none !important;
+    }
+
+    .o_arcigy_gap { width: 4%; }
+
+    .o_arcigy_parties { margin: 6px 0 14px 0; }
+    .o_arcigy_parties > tbody > tr > td.o_arcigy_party,
+    .o_arcigy_parties > tr > td.o_arcigy_party {
+        border: 1px solid $arcigy-line !important;
+    }
+    .o_arcigy_party {
+        width: 48%;
+        vertical-align: top;
+        padding: 10px 12px;
+        line-height: 1.4;
+        address { margin-bottom: 0; }
+    }
+    .o_arcigy_label {
+        color: $arcigy-accent;
+        font-size: 0.75em;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+    }
+    .o_arcigy_name { font-size: 1.15em; font-weight: 600; margin-bottom: 3px; }
+    .o_arcigy_ids { margin-top: 6px; }
+
+    .o_arcigy_details { margin-bottom: 20px; }
+    .o_arcigy_details_col { width: 48%; vertical-align: top; padding: 0 12px; }
+
+    // Legal notes read better left aligned than justified next to the totals.
+    .justify-text,
+    p[name='taxes_legal_notes'] { text-align: left !important; }
+
+    .o_arcigy_ids th,
+    .o_arcigy_kv th {
+        color: $arcigy-muted;
+        font-weight: normal;
+        padding: 1px 14px 1px 0;
+        white-space: nowrap;
+        vertical-align: top;
+    }
+    .o_arcigy_ids td,
+    .o_arcigy_kv td { padding: 1px 0; vertical-align: top; }
+    .o_arcigy_strong { font-weight: 600; }
+
+    .o_arcigy_company_block { margin: 12px 0; }
+}
+
+.o_arcigy_footer {
+    .o_arcigy_footer_table { border-top: 1px solid $arcigy-line; }
+    .o_arcigy_footer_table td {
+        color: $arcigy-muted;
+        font-size: 12px;
+        line-height: 1.5;
+        padding-top: 6px;
+        vertical-align: top;
+    }
+    .o_arcigy_footer_table td.o_arcigy_page_cell { text-align: right; white-space: nowrap; }
+}

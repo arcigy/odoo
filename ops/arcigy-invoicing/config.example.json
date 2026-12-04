@@ -10,20 +10,64 @@
     "company_registry": "12345678",
     "income_tax_id": "2120000003",
     "vat": "SK2120000003",
-    "trade_registry": "Obchodný register Mestského súdu Bratislava III, oddiel Sro, vložka č. 000000/B",
+    "trade_registry": "Mestský súd Bratislava III, oddiel Sro, vložka č. 000000/B",
     "email": "fakturacia@example.sk",
     "phone": null,
-    "website": null,
+    "website": "https://www.example.sk",
     "iban": "SK00 0000 0000 0000 0000 0000"
   },
   "sales_journal_code": "FA",
-  "eu_reverse_charge_note": "Prenesenie daňovej povinnosti. Miesto dodania služby podľa § 15 ods. 1 zákona č. 222/2004 Z. z. (čl. 196 smernice 2006/112/ES).",
-  "product": {
-    "default_code": "ARC-LICENCIA",
-    "name": "Arcigy – mesačný poplatok za aplikáciu",
-    "list_price": 0.0,
-    "tax_xmlid": "vy_tuz_0_s"
+  "payment_reference_model": "number",
+  "invoice_numbering": {
+    "plain_numbers": true,
+    "last_number_before_odoo": "20260000",
+    "credit_notes_in_invoice_series": true
   },
+  "eu_reverse_charge_note": "Prenesenie daňovej povinnosti. Miesto dodania služby podľa § 15 ods. 1 zákona č. 222/2004 Z. z. (čl. 196 smernice 2006/112/ES).",
+  "eu_reverse_charge_taxes": [
+    "vy_eu_s"
+  ],
+  "products": [
+    {
+      "xmlid": "arcigy_client_crm.product_arcigy_monthly_fee",
+      "tax_xmlid": "vy_tuz_0_s",
+      "name": "Arcigy – mesačný poplatok za používanie aplikácie"
+    },
+    {
+      "xmlid": "arcigy_client_crm.product_arcigy_setup_fee",
+      "tax_xmlid": "vy_tuz_0_s",
+      "name": "Arcigy – jednorazový poplatok za zavedenie aplikácie"
+    }
+  ],
+  "presentation": {
+    "paperformat_xmlid": "arcigy_client_crm.paperformat_arcigy",
+    "report_layout_xmlid": "arcigy_client_crm.external_layout_arcigy",
+    "qr_code": true,
+    "display_invoice_amount_total_words": true,
+    "logo_file": "/tmp/arcigy-logo.png",
+    "lang_date_formats": {
+      "sk_SK": "%d.%m.%Y"
+    },
+    "currency_words": {
+      "sk_SK": {
+        "EUR": [
+          "eur",
+          "centov"
+        ],
+        "CZK": [
+          "korún",
+          "halierov"
+        ]
+      }
+    },
+    "registry_label": {
+      "sk_SK": "IČO"
+    }
+  },
+  "currencies": [
+    "EUR",
+    "CZK"
+  ],
   "clients": [
     {
       "client_key": "client_delfi",
@@ -39,9 +83,15 @@
       "stage": "mvp",
       "mvp_start_date": "2026-08-01",
       "billing_start_date": "2026-11-01",
-      "mrr": 0.0,
+      "mrr": null,
       "mrr_currency": "EUR",
-      "payment_term_days": 14
+      "setup_fee": null,
+      "setup_fee_invoiced_before": null,
+      "payment_term_days": 14,
+      "invoice_contact": {
+        "name": "DELFI – fakturácia",
+        "email": "faktury@example.cz"
+      }
     }
   ]
 }

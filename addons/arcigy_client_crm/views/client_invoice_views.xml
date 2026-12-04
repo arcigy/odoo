@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_arcigy_client_invoice" model="ir.ui.view">
+        <field name="name">res.partner.form.arcigy.client.invoice</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="arcigy_client_crm.view_partner_form_arcigy_client"/>
+        <field name="arch" type="xml">
+            <field name="arcigy_mrr" position="after">
+                <field name="arcigy_setup_fee"/>
+                <field name="arcigy_setup_fee_invoiced_before" invisible="not arcigy_setup_fee"/>
+            </field>
+            <field name="arcigy_amount_due" position="before">
+                <field name="arcigy_setup_fee_invoiced" invisible="not arcigy_setup_fee"/>
+                <field name="arcigy_setup_fee_remaining" invisible="not arcigy_setup_fee"/>
+            </field>
+            <xpath expr="//page[@name='arcigy_client']/*[1]" position="before">
+                <div class="mb-3" groups="account.group_account_invoice">
+                    <button name="action_arcigy_create_invoice" type="object" string="Vystaviť faktúru"
+                            class="btn-primary" icon="fa-file-text-o" invisible="not arcigy_client_key"/>
+                    <span class="text-muted ms-2" invisible="not arcigy_client_key">
+                        Návrh faktúry zo súm nižšie. Všetko ostatné (dátumy, splatnosť, poznámka, PDF) upravíte na faktúre.
+                    </span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_arcigy_client_invoice_wizard_form" model="ir.ui.view">
+        <field name="name">arcigy.client.invoice.wizard.form</field>
+        <field name="model">arcigy.client.invoice.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Vystaviť faktúru">
+                <group>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="invoice_date"/>
+                        <field name="currency_id" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="separate_invoices" invisible="not (include_monthly and include_setup)"/>
+                    </group>
+                </group>
+                <group>
+                    <group string="Mesačný poplatok">
+                        <field name="include_monthly" string="Fakturovať"/>
+                        <field name="period_start" invisible="not include_monthly" required="include_monthly"/>
+                        <field name="period_end" invisible="not include_monthly" required="include_monthly"/>
+                        <field name="monthly_amount" invisible="not include_monthly"/>
+                        <field name="monthly_supply_date" string="Dátum dodania" invisible="not include_monthly" required="include_monthly"/>
+                    </group>
+                    <group string="Jednorazový poplatok">
+                        <field name="include_setup" string="Fakturovať"/>
+                        <field name="setup_fee" invisible="not include_setup"/>
+                        <field name="setup_fee_invoiced" invisible="not include_setup"/>
+                        <field name="setup_amount" invisible="not include_setup"/>
+                        <field name="setup_supply_date" string="Dátum dodania" invisible="not include_setup or (include_monthly and not separate_invoices)"
+                               required="include_setup"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_create_invoice" type="object" string="Vytvoriť návrh faktúry" class="btn-primary"/>
+                    <button special="cancel" string="Zrušiť" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
