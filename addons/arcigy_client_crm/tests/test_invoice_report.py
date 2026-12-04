@@ -15,7 +15,7 @@ class TestInvoiceReport(AccountTestInvoicingCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.company_data["company"]
-        cls.company.write({"vat": "SK2122784257", "company_registry": "57503028"})
+        cls.company.write({"vat": "SK2122784257", "company_registry": "57503028", "email": "fakturacia@arcigy.test"})
         cls.company_data["default_journal_sale"].sequence_override_regex = PLAIN_NUMBER_REGEX
         cls.partner_a.write({"is_company": True, "vat": "CZ46708316", "company_registry": "46708316"})
         cls.invoice = cls._create_invoice(
@@ -41,6 +41,7 @@ class TestInvoiceReport(AccountTestInvoicingCommon):
         for text in ("Dodávateľ", "Odberateľ", "SK2122784257", "57503028", "CZ46708316", "46708316",
                      "Dátum dodania", "Dátum splatnosti", "Variabilný symbol"):
             self.assertIn(text, html)
+        self.assertNotIn("fakturacia@arcigy.test", html, "The owner wants no e-mail on the invoice.")
 
     def test_other_layouts_are_unchanged(self):
         self.company.external_report_layout_id = self.env.ref("web.external_layout_standard")

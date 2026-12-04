@@ -43,9 +43,8 @@
                         <t t-if="'trade_registry' in company._fields and company.trade_registry">
                             Zapísaná v Obchodnom registri: <span t-out="company.trade_registry"/>
                         </t>
-                        <br t-if="company.email or company.website"/>
-                        <span t-if="company.email" t-out="company.email"/>
-                        <t t-if="company.email and company.website"> · </t>
+                        <!-- No e-mail here: the owner wants only the website in the footer. -->
+                        <br t-if="company.website"/>
                         <span t-if="company.website" t-out="company.website.replace('https://', '').replace('http://', '')"/>
                     </td>
                     <td class="o_arcigy_page_cell">
