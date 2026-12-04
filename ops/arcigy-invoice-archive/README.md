@@ -61,6 +61,9 @@ Without these variables nothing is uploaded and every invoice shows "Storage Box
 1. Backup (`~/Documents/Codex/CapRover/ops/odoo-backup/backup.sh`) and check it.
 2. Set the variables above on the app (this restarts Odoo).
 3. Merge to `main` (CI builds the image with `paramiko` and deploys).
-4. Install once: `ODOO_INIT=1`, `ODOO_INIT_MODULES=arcigy_invoice_archive`, restart, then remove both.
+4. Right after the deploy run, install once in the running container:
+   `~/Documents/Codex/arcigy-agenti/setup/install_module.sh arcigy_invoice_archive` (`odoo -i`, the running
+   server picks up the new module itself). Fallback: `ODOO_INIT=1` + `ODOO_INIT_MODULES=arcigy_invoice_archive`
+   on the app, restart, then remove both.
 5. Within 5 minutes every posted invoice is in `<year>/<number>.pdf`; check the list in Accounting >
    Customers > Faktúry na Storage Boxe (all "Uložené") and the folder on the Storage Box.
