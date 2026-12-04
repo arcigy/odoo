@@ -5,3 +5,4 @@ from . import client_signals
 from . import client_invoice
 from . import account_move
 from . import account_move_send
+from . import monthly_invoice
