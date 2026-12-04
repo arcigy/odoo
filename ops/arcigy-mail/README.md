@@ -1,7 +1,7 @@
 # Arcigy outgoing mail
 
-Odoo sends e-mail (first of all invoices to clients) as `"Arcigy s. r. o." <faktury@invoice.arcigy.com>`
-through [Resend](https://resend.com) over SMTP. Replies go to `faktury@arcigy.com`. DNS stays on
+Odoo sends e-mail (first of all invoices to clients) as `"Arcigy s. r. o." <billing@invoice.arcigy.com>`
+through [Resend](https://resend.com) over SMTP. Replies go to `billing@arcigy.com`. DNS stays on
 Cloudflare.
 
 Resend has the subdomain `invoice.arcigy.com` verified (not `arcigy.com`), and Resend only sends
@@ -13,10 +13,10 @@ an address of `arcigy.com`, which Cloudflare Email Routing receives.
 | SMTP server | Odoo, Settings > Technical > Outgoing Mail Servers | `smtp.resend.com:2465`, SSL/TLS, user `resend` (Hetzner blocks outgoing port 465; 2465 is Resend's alternative SSL port) |
 | SMTP password | same record (`smtp_pass`) | Resend API key with **Sending access** for `invoice.arcigy.com` only |
 | Sender check | `from_filter` of the server | `invoice.arcigy.com`: Odoo sends only From addresses of this domain through it |
-| Company e-mail | Arcigy s. r. o. | `faktury@arcigy.com`, the From of invoice mails before the rewrite below |
-| Alias domain | Settings > Technical > Alias Domains, set on the company | `arcigy.com`: default from `faktury@invoice.arcigy.com` (replaces every From the filter refuses, the display name stays), catchall `faktury` (Reply-To `faktury@arcigy.com`), bounce `bounce` |
+| Company e-mail | Arcigy s. r. o. | `billing@arcigy.com`, the From of invoice mails before the rewrite below |
+| Alias domain | Settings > Technical > Alias Domains, set on the company | `arcigy.com`: default from `billing@invoice.arcigy.com` (replaces every From the filter refuses, the display name stays), catchall `billing` (Reply-To `billing@arcigy.com`), bounce `bounce` |
 | Domain authentication | Cloudflare DNS (added 17. 10. 2026 for Resend) | DKIM `resend._domainkey.invoice`, return path `send.invoice` and `rsend.invoice` (CNAME to Resend), DMARC from `_dmarc.arcigy.com` |
-| Replies | Cloudflare Email Routing | rule `faktury@arcigy.com` forwards to the owner's mailbox |
+| Replies | Cloudflare Email Routing | rule `billing@arcigy.com` forwards to the owner's mailbox |
 
 The Arcigy invoice PDF layout prints no e-mail address, so the company e-mail changes nothing
 on the PDF. Reply-To shows the name of the message author (the Odoo user who sends).

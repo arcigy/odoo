@@ -48,6 +48,11 @@ log(f"outgoing queue: empty ({env['mail.mail'].sudo().search_count([('state', '=
 server_config = dict(config["server"])
 Server = env["ir.mail_server"].sudo().with_context(active_test=False)
 server = Server.search([("name", "=", server_config["name"])], limit=1)
+if not server and server_config.get("previous_names"):
+    server = Server.search([("name", "in", server_config["previous_names"])], limit=1)
+    if server:
+        log(f"mail server {server.name!r}: renamed to {server_config['name']!r}")
+        server.name = server_config["name"]
 values = {
     "smtp_host": server_config["smtp_host"],
     "smtp_port": server_config["smtp_port"],

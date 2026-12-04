@@ -1,7 +1,10 @@
 {
   "commit": false,
   "server": {
-    "name": "Resend – faktury@invoice.arcigy.com",
+    "name": "Resend – invoice.arcigy.com",
+    "previous_names": [
+      "Resend – faktury@invoice.arcigy.com"
+    ],
     "smtp_host": "smtp.resend.com",
     "smtp_port": 2465,
     "smtp_encryption": "ssl",
@@ -9,12 +12,12 @@
     "from_filter": "invoice.arcigy.com",
     "sequence": 1
   },
-  "company_email": "faktury@arcigy.com",
+  "company_email": "billing@arcigy.com",
   "alias_domain": {
     "name": "arcigy.com",
-    "catchall_alias": "faktury",
+    "catchall_alias": "billing",
     "bounce_alias": "bounce",
-    "default_from": "faktury@invoice.arcigy.com"
+    "default_from": "billing@invoice.arcigy.com"
   },
   "digest_active": null,
   "send_queued_mail": false,

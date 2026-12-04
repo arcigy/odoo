@@ -85,7 +85,7 @@ else:
 body = f"""<p>Dobrý deň,</p>
 <p>toto je testovací e-mail z produkčného Odoo firmy {company.name.rstrip(".")}. Overuje, že e-maily odchádzajú z našej domény cez Resend a že prejdú kontroly SPF, DKIM a DMARC.</p>
 <p>{invoice_line}</p>
-<p>Keď na tento e-mail odpovieš, odpoveď má prísť na faktury@arcigy.com, teda tam, kam chodí branislav@arcigy.com.</p>
+<p>Keď na tento e-mail odpovieš, odpoveď má prísť na {company.catchall_email}, teda tam, kam chodí branislav@arcigy.com.</p>
 <p>Odoo</p>"""
 values = {
     "subject": f"TEST – faktúra z Odoo ({company.name})",
