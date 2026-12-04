@@ -8,3 +8,4 @@ access_user_monthly_system,user monthly system,model_arcigy_client_user_monthly,
 access_export_batch_manager,export batch manager,model_arcigy_client_export_batch,group_crm_manager,1,0,0,0
 access_export_batch_ingest,export batch ingest,model_arcigy_client_export_batch,group_crm_ingest,1,0,0,0
 access_export_batch_system,export batch system,model_arcigy_client_export_batch,base.group_system,1,1,1,1
+access_invoice_wizard_invoice,invoice wizard invoice,model_arcigy_client_invoice_wizard,account.group_account_invoice,1,1,1,1

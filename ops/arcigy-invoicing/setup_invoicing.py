@@ -133,19 +133,73 @@ if code and sales_journal.code != code:
         sales_journal.code = code
         log(f"sales journal: code set to {code}")
 
-# 7. The subscription product.
-product_cfg = config["product"]
-service_tax = template.ref(product_cfg.get("tax_xmlid", "vy_tuz_0_s"), raise_if_not_found=False)
-product = env["product.product"].search([("default_code", "=", product_cfg["default_code"])], limit=1)
-if not product:
-    product = env["product.product"].create(
-        {"name": product_cfg["name"], "default_code": product_cfg["default_code"], "type": "service"}
-    )
-    log(f"product: created {product_cfg['default_code']}")
-ensure_values(product, {"name": product_cfg["name"], "list_price": product_cfg.get("list_price")}, "product")
-if service_tax and product.taxes_id != service_tax:
-    product.taxes_id = [Command.set(service_tax.ids)]
-    log(f"product: sales tax set to {service_tax.name}")
+# 6b. Payment reference on invoices: digits only, usable as the Slovak variabilný symbol.
+reference_model = config.get("payment_reference_model")
+if reference_model and sales_journal.invoice_reference_model != reference_model:
+    sales_journal.invoice_reference_model = reference_model
+    log(f"sales journal: payment reference model set to {reference_model}")
+
+# 7. Invoice items. The client-card products come from arcigy_client_crm; this only sets their sales tax.
+products_cfg = config.get("products") or ([config["product"]] if config.get("product") else [])
+for product_cfg in products_cfg:
+    if product_cfg.get("xmlid"):
+        product = env.ref(product_cfg["xmlid"])
+    else:
+        product = env["product.product"].search([("default_code", "=", product_cfg["default_code"])], limit=1)
+        if not product:
+            product = env["product.product"].create(
+                {"name": product_cfg["name"], "default_code": product_cfg["default_code"], "type": "service"}
+            )
+            log(f"product: created {product_cfg['default_code']}")
+        ensure_values(product, {"name": product_cfg.get("name"), "list_price": product_cfg.get("list_price")}, "product")
+    service_tax = template.ref(product_cfg.get("tax_xmlid", "vy_tuz_0_s"), raise_if_not_found=False)
+    if service_tax and product.with_company(company).taxes_id != service_tax:
+        product.with_company(company).taxes_id = [Command.set(service_tax.ids)]
+        log(f"product {product.default_code}: sales tax set to {service_tax.name}")
+
+# 7b. How invoices look: A4, layout, QR code for payment, amount in words.
+presentation = config.get("presentation", {})
+values = {}
+if presentation.get("paperformat_xmlid"):
+    values["paperformat_id"] = env.ref(presentation["paperformat_xmlid"]).id
+if presentation.get("report_layout_xmlid"):
+    values["external_report_layout_id"] = env.ref(presentation["report_layout_xmlid"]).id
+for flag in ("qr_code", "display_invoice_amount_total_words"):
+    if flag in presentation:
+        values[flag] = presentation[flag]
+if presentation.get("logo_file"):
+    import base64
+    values["logo"] = base64.b64encode(open(presentation["logo_file"], "rb").read())
+ensure_values(company, values, "company (invoice look)")
+
+# 7c. Currencies offered on invoices (the company currency comes from the chart: EUR).
+for code in config.get("currencies", []):
+    currency = env.ref(f"base.{code}")
+    if not currency.active:
+        currency.active = True
+        log(f"currency {code}: activated")
+
+# 7d. Slovak wording on the PDF.
+# Dates as 04.12.2026 instead of 04/12/2026 (this is the language setting, so Odoo screens follow too).
+for lang_code, date_format in presentation.get("lang_date_formats", {}).items():
+    lang = env["res.lang"]._activate_lang(lang_code)
+    if lang.date_format != date_format:
+        lang.date_format = date_format
+        log(f"language {lang_code}: date format {date_format}")
+# Amount in words: "Päťsto eur" instead of "Päťsto Euros".
+for lang_code, by_currency in presentation.get("currency_words", {}).items():
+    for code, (unit, subunit) in by_currency.items():
+        currency = env.ref(f"base.{code}").with_context(lang=lang_code)
+        if (currency.currency_unit_label, currency.currency_subunit_label) != (unit, subunit):
+            currency.write({"currency_unit_label": unit, "currency_subunit_label": subunit})
+            log(f"currency {code}: words in {lang_code} set")
+# l10n_sk prints the company number (IČO) as "ID"; translate that word in its two invoice templates.
+for lang_code, label in presentation.get("registry_label", {}).items():
+    for xmlid in ("l10n_sk.report_invoice_document", "l10n_sk.vat_registry_tax_id_external_layout"):
+        view = env.ref(xmlid, raise_if_not_found=False)
+        if view and f"{label}:" not in view.with_context(lang=lang_code).arch_db:
+            view.update_field_translations("arch_db", {lang_code: {"ID:": f"{label}:"}})
+            log(f"{xmlid}: '{label}' in {lang_code}")
 
 # 8. Clients.
 owner = env["res.users"].search([("login", "=", config.get("owner_login", "admin"))], limit=1)
@@ -184,9 +238,22 @@ for client_cfg in config.get("clients", []):
             and fields.Date.to_date(client_cfg["billing_start_date"]),
             "arcigy_mrr": client_cfg.get("mrr"),
             "arcigy_mrr_currency_id": env.ref(f"base.{client_cfg.get('mrr_currency', 'EUR')}").id,
+            "arcigy_setup_fee": client_cfg.get("setup_fee"),
+            "arcigy_setup_fee_invoiced_before": client_cfg.get("setup_fee_invoiced_before"),
         },
         label,
     )
+    # Where invoices go: a child contact of type "invoice" (the standard Odoo invoice address).
+    contact_cfg = client_cfg.get("invoice_contact")
+    if contact_cfg:
+        contact = env["res.partner"].search(
+            [("parent_id", "=", partner.id), ("type", "=", "invoice")], limit=1
+        ) or env["res.partner"].create({"parent_id": partner.id, "type": "invoice", "name": contact_cfg["name"]})
+        ensure_values(
+            contact,
+            {"name": contact_cfg["name"], "email": contact_cfg.get("email"), "lang": client_cfg.get("lang")},
+            f"{label} invoice contact",
+        )
     if client_cfg.get("payment_term_days"):
         term = payment_term(int(client_cfg["payment_term_days"]))
         if partner.with_company(company).property_payment_term_id != term:
@@ -195,6 +262,8 @@ for client_cfg in config.get("clients", []):
 
 if config.get("commit", False):
     env.cr.commit()
+    # Tell the running Odoo server to drop its caches (language date format, translations).
+    env.registry.signal_changes()
     log("committed")
 else:
     env.cr.rollback()
