@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_invoice_archive_invoice,invoice archive invoice,model_arcigy_invoice_archive,account.group_account_invoice,1,0,0,0
+access_invoice_archive_readonly,invoice archive readonly,model_arcigy_invoice_archive,account.group_account_readonly,1,0,0,0
+access_invoice_archive_system,invoice archive system,model_arcigy_invoice_archive,base.group_system,1,0,0,0
