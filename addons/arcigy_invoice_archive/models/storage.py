@@ -8,7 +8,7 @@ never in the database or in git:
     ARCIGY_INVOICE_ARCHIVE_SFTP_USER            the sub-account whose home directory is the invoice folder
     ARCIGY_INVOICE_ARCHIVE_SFTP_KEY_B64         base64 of the OpenSSH private key (one line)
     ARCIGY_INVOICE_ARCHIVE_SFTP_HOSTKEY_SHA256  host key fingerprint as `ssh-keygen -lf` prints it, without "SHA256:"
-    ARCIGY_INVOICE_ARCHIVE_ROOT                 optional folder inside the home directory (used by staging tests)
+    ARCIGY_INVOICE_ARCHIVE_ROOT                 folder inside the home directory, `faktury/vydane` in production
 
 Files are written once: a new file goes to a temporary name and is renamed to its final name only when no
 file of that name exists, so an archived invoice is never overwritten.
@@ -139,6 +139,10 @@ class SftpStorage:
     def _full(self, path):
         root = self.config.get("root")
         return posixpath.join(root, path) if root else path
+
+    def location(self, path):
+        """Where path is stored, relative to the sub-account home (shown in Odoo)."""
+        return self._full(path)
 
     def _exists(self, full):
         try:

@@ -72,12 +72,13 @@ class TestSftpStorage(BaseCase):
         return storage
 
     def test_new_file_is_written_into_created_folders_without_leftovers(self):
-        storage = self._storage(root="skuska")
+        storage = self._storage(root="faktury/vydane")
 
         storage.put_new("2026/20260003.pdf", b"%PDF-1")
 
-        self.assertEqual(storage.sftp.files, {"skuska/2026/20260003.pdf": b"%PDF-1"})
-        self.assertEqual(storage.sftp.dirs, {"skuska", "skuska/2026"})
+        self.assertEqual(storage.sftp.files, {"faktury/vydane/2026/20260003.pdf": b"%PDF-1"})
+        self.assertEqual(storage.sftp.dirs, {"faktury", "faktury/vydane", "faktury/vydane/2026"})
+        self.assertEqual(storage.location("2026/20260003.pdf"), "faktury/vydane/2026/20260003.pdf")
         self.assertEqual(storage.read("2026/20260003.pdf"), b"%PDF-1")
         self.assertIsNone(storage.read("2026/missing.pdf"))
 

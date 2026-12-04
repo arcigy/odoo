@@ -255,6 +255,7 @@ class ArcigyInvoiceArchive(models.Model):
                     raise
                 note = "Súbor %s už existoval s iným obsahom, nechal som ho tak." % path
                 version += 1
+        path = storage.location(path)
         self.write(
             {
                 "state": "done",

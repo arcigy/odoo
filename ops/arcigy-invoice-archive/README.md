@@ -4,8 +4,8 @@
 on the Hetzner Storage Box, within minutes of posting:
 
 ```
-<sub-account home>/2026/20260003.pdf
-<sub-account home>/2026/20260003_v2.pdf   # the same invoice reset to draft and posted again
+odoo/faktury/vydane/2026/20260003.pdf
+odoo/faktury/vydane/2026/20260003_v2.pdf   # the same invoice reset to draft and posted again
 ```
 
 - The stored PDF is the invoice's official PDF (`invoice_pdf_report_id`), the file Odoo attaches when the
@@ -27,8 +27,22 @@ on the Hetzner Storage Box, within minutes of posting:
 
 ## Storage Box access
 
-A dedicated sub-account that sees only the invoice folder and logs in with a key only (SSH on, Samba
-and WebDAV off). The private key lives in `~/.arcigy-secrets/storagebox-odoo-faktury` on the Mac and in
+The Storage Box has one folder for everything Odoo stores, `odoo/` in its root, with a dedicated
+sub-account whose home directory is that folder (SSH on, Samba and WebDAV off, key login only):
+
+```
+odoo/
+├── PRECITAJ.txt        # what each folder is for (Slovak)
+├── faktury/
+│   ├── vydane/<year>/  # issued invoices and credit notes (one number series), this module
+│   └── prijate/<year>/ # vendor bills, later
+├── exporty/<year>/     # exports for the accountant, later
+└── dokumenty/          # other documents from Odoo (contracts, offers), later
+```
+
+Later features reuse the same sub-account and add their own folder next to `faktury/vydane`.
+
+The private key lives in `~/.arcigy-secrets/storagebox-odoo-faktury` on the Mac and in
 the CapRover app variables, never in git or in the database.
 
 Install the public key in the sub-account (it asks for the sub-account password once):
@@ -52,7 +66,7 @@ sftp -P 23 -i ~/.arcigy-secrets/storagebox-odoo-faktury uXXXXXX-subN@uXXXXXX.you
 | `ARCIGY_INVOICE_ARCHIVE_SFTP_USER` | `uXXXXXX-subN` |
 | `ARCIGY_INVOICE_ARCHIVE_SFTP_KEY_B64` | `base64 < ~/.arcigy-secrets/storagebox-odoo-faktury \| tr -d '\n'` |
 | `ARCIGY_INVOICE_ARCHIVE_SFTP_HOSTKEY_SHA256` | fingerprint from `ssh-keyscan -p 23 uXXXXXX.your-storagebox.de \| ssh-keygen -lf -`, without `SHA256:` |
-| `ARCIGY_INVOICE_ARCHIVE_ROOT` | optional sub-folder of the home directory; leave unset in production |
+| `ARCIGY_INVOICE_ARCHIVE_ROOT` | `faktury/vydane` (folder inside the sub-account home) |
 
 Without these variables nothing is uploaded and every invoice shows "Storage Box nie je nastavený".
 
@@ -65,5 +79,5 @@ Without these variables nothing is uploaded and every invoice shows "Storage Box
    `~/Documents/Codex/arcigy-agenti/setup/install_module.sh arcigy_invoice_archive` (`odoo -i`, the running
    server picks up the new module itself). Fallback: `ODOO_INIT=1` + `ODOO_INIT_MODULES=arcigy_invoice_archive`
    on the app, restart, then remove both.
-5. Within 5 minutes every posted invoice is in `<year>/<number>.pdf`; check the list in Accounting >
+5. Within 5 minutes every posted invoice is in `odoo/faktury/vydane/<year>/<number>.pdf`; check the list in Accounting >
    Customers > Faktúry na Storage Boxe (all "Uložené") and the folder on the Storage Box.

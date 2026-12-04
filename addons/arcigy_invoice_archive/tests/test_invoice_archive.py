@@ -18,6 +18,10 @@ class FakeStorage:
         self.down = False
         self.configured = True
         self.connections = 0
+        self.root = ""
+
+    def location(self, path):
+        return "%s/%s" % (self.root, path) if self.root else path
 
     def __call__(self):
         if not self.configured:
@@ -150,6 +154,17 @@ class TestInvoiceArchive(AccountTestInvoicingCommon):
         self._run_cron()
         self.assertEqual(record.state, "done")
         self.assertFalse(invoice.activity_ids.filtered(lambda a: a.summary == ACTIVITY_SUMMARY))
+
+    def test_invoice_shows_where_its_pdf_is_in_the_odoo_folder(self):
+        self.storage.root = "faktury/vydane"
+        invoice = self._invoice()
+
+        self._run_cron()
+
+        record = invoice.arcigy_archive_ids
+        self.assertEqual(record.remote_path, "faktury/vydane/" + self._file_of(invoice))
+        self.assertIn(self._file_of(invoice), self.storage.files)
+        self.assertIn(record.remote_path, invoice.arcigy_archive_message)
 
     def test_reposted_invoice_keeps_the_first_file_and_adds_a_version(self):
         invoice = self._invoice(price=100.0)
