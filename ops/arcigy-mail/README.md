@@ -52,6 +52,18 @@ The script logs in to the SMTP server and checks that it accepts the sender, wit
 e-mail (`test_connection`). Without `ARCIGY_MAIL_SMTP_PASSWORD_FILE` an existing server keeps its
 password, so later runs need no key.
 
+## Test e-mail
+
+`send_test_mail.py` sends one e-mail to `ARCIGY_MAIL_TEST_TO` through the configured server,
+with the stored PDF of the newest posted invoice (or `ARCIGY_MAIL_TEST_INVOICE`) attached. The
+invoice does not change: no chatter message, not marked as sent. Without
+`ARCIGY_MAIL_TEST_SEND=1` it only prints what it would send.
+
+```sh
+docker exec -i -e ARCIGY_MAIL_TEST_TO=<owner address> <odoo-container> \
+  /entrypoint.sh odoo shell -c /tmp/geotherm-odoo.conf -d <db> --no-http < ops/arcigy-mail/send_test_mail.py
+```
+
 ## Check a sent e-mail
 
 In the received message: `spf=pass`, `dkim=pass header.d=invoice.arcigy.com`, `dmarc=pass` in
