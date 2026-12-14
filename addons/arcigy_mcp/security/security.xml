@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_mcp_user" model="res.groups">
+        <field name="name">Claude MCP: smie pripojiť Claude</field>
+        <field name="comment">Môže povoliť Claude (claude.ai, mobil, Desktop, Claude Code) pracovať s Odoo pod svojím kontom.</field>
+    </record>
+
+    <record id="rule_mcp_token_own" model="ir.rule">
+        <field name="name">Claude MCP: vlastné pripojenia</field>
+        <field name="model_id" ref="model_arcigy_mcp_token"/>
+        <field name="domain_force">[("user_id", "=", user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_mcp_user'))]"/>
+    </record>
+    <record id="rule_mcp_log_own" model="ir.rule">
+        <field name="name">Claude MCP: vlastný denník</field>
+        <field name="model_id" ref="model_arcigy_mcp_log"/>
+        <field name="domain_force">[("user_id", "=", user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_mcp_user'))]"/>
+    </record>
+    <record id="rule_mcp_pending_own" model="ir.rule">
+        <field name="name">Claude MCP: vlastné potvrdenia</field>
+        <field name="model_id" ref="model_arcigy_mcp_pending"/>
+        <field name="domain_force">[("user_id", "=", user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_mcp_user'))]"/>
+    </record>
+    <record id="rule_mcp_token_admin" model="ir.rule">
+        <field name="name">Claude MCP: správca vidí všetky pripojenia</field>
+        <field name="model_id" ref="model_arcigy_mcp_token"/>
+        <field name="domain_force">[(1, "=", 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+    <record id="rule_mcp_log_admin" model="ir.rule">
+        <field name="name">Claude MCP: správca vidí celý denník</field>
+        <field name="model_id" ref="model_arcigy_mcp_log"/>
+        <field name="domain_force">[(1, "=", 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

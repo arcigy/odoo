@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mcp_token_user,arcigy.mcp.token user,model_arcigy_mcp_token,group_mcp_user,1,0,0,0
+access_mcp_token_system,arcigy.mcp.token system,model_arcigy_mcp_token,base.group_system,1,0,0,0
+access_mcp_log_user,arcigy.mcp.log user,model_arcigy_mcp_log,group_mcp_user,1,0,0,0
+access_mcp_log_system,arcigy.mcp.log system,model_arcigy_mcp_log,base.group_system,1,0,0,0
+access_mcp_pending_user,arcigy.mcp.pending user,model_arcigy_mcp_pending,group_mcp_user,1,0,0,0
+access_mcp_client_system,arcigy.mcp.client system,model_arcigy_mcp_client,base.group_system,1,0,0,0
+access_mcp_code_system,arcigy.mcp.code system,model_arcigy_mcp_code,base.group_system,0,0,0,0
