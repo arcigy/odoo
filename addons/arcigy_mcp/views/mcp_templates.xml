@@ -13,6 +13,8 @@
                     <li>Každé volanie sa zapisuje do denníka (Claude MCP → Denník). Pripojenie zrušíte
                         v Claude MCP → Pripojenia.</li>
                 </ul>
+                <p class="alert alert-warning small mb-2">Povoľte len vtedy, ak ste práve teraz sami pridávali
+                    connector v Claude. Odkaz na túto stránku od niekoho iného zamietnite.</p>
                 <form method="post" action="/mcp/oauth/authorize">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <t t-foreach="values.items()" t-as="item">
