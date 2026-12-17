@@ -13,6 +13,7 @@ from werkzeug.exceptions import BadRequest
 from odoo import http
 from odoo.exceptions import UserError
 from odoo.http import request
+from odoo.tools import config
 
 _logger = logging.getLogger(__name__)
 
@@ -22,7 +23,13 @@ MAX_BODY = 25 * 1024 * 1024
 
 
 def _base_url():
-    return request.httprequest.host_url.rstrip("/")
+    """Public address of this Odoo. CapRover's nginx sends X-Forwarded-Proto but no X-Forwarded-Host, and Odoo applies
+    ProxyFix only with the latter, so host_url alone says http:// and Claude refuses the connector."""
+    base = request.httprequest.host_url.rstrip("/")
+    proto = request.httprequest.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+    if config["proxy_mode"] and proto == "https" and base.startswith("http://"):
+        return "https://" + base[len("http://"):]
+    return base
 
 
 def _json(data, status=200, headers=None):
@@ -192,7 +199,7 @@ class ArcigyMcpController(http.Controller):
         return _json({})
 
     # ------------------------------------------------------------------ MCP
-    def _unauthorized(self, description="Prihlásenie do Odoo je potrebné."):
+    def _unauthorized(self, description="Sign in to Odoo is required."):
         header = 'Bearer resource_metadata="%s/.well-known/oauth-protected-resource/mcp", error="invalid_token", ' \
                  'error_description="%s"' % (_base_url(), description.replace('"', "'"))
         return _json({"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": description}},

@@ -3,9 +3,11 @@ import hashlib
 import json
 import re
 import secrets
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tools import config
 
 CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 
@@ -86,6 +88,23 @@ class TestMcpOAuth(HttpCase):
         response = self.post_json("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         self.assertEqual(response.status_code, 401)
         self.assertIn("resource_metadata=", response.headers["WWW-Authenticate"])
+
+    def test_addresses_are_https_behind_caprover(self):
+        """CapRover forwards only the protocol; Claude refuses an http:// resource or sign-in address."""
+        headers = {"X-Forwarded-Proto": "https"}
+        https_base = self.base_url().replace("http://", "https://")
+        with patch.dict(config.options, {"proxy_mode": True}):
+            resource = self.url_open("/.well-known/oauth-protected-resource/mcp", headers=headers).json()
+            server = self.url_open("/.well-known/oauth-authorization-server", headers=headers).json()
+            response = self.url_open("/mcp", data="{}", headers={**headers, "Content-Type": "application/json"})
+        self.assertEqual(resource["resource"], https_base + "/mcp")
+        self.assertEqual(resource["authorization_servers"], [https_base])
+        self.assertEqual(server["issuer"], https_base)
+        self.assertEqual(server["token_endpoint"], https_base + "/mcp/oauth/token")
+        self.assertEqual(response.status_code, 401)
+        challenge = response.headers["WWW-Authenticate"]
+        self.assertIn('resource_metadata="%s/.well-known/' % https_base, challenge)
+        self.assertTrue(challenge.isascii(), "HTTP headers must stay ASCII")
 
     def test_registration_accepts_only_claude_and_loopback(self):
         self.register()
