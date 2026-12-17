@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_token_list" model="ir.ui.view">
+        <field name="name">arcigy.mcp.token.list</field>
+        <field name="model">arcigy.mcp.token</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" decoration-muted="state != 'active'">
+                <field name="client_name"/>
+                <field name="user_id"/>
+                <field name="create_date" string="Vytvorené"/>
+                <field name="last_used_at"/>
+                <field name="refresh_expires_at"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-danger="state == 'revoked'"/>
+                <button name="action_revoke" type="object" string="Odvolať" icon="fa-ban" invisible="state != 'active'"
+                        confirm="Odvolať toto pripojenie? Claude sa bude musieť prihlásiť znova."/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mcp_token" model="ir.actions.act_window">
+        <field name="name">Pripojenia Claude</field>
+        <field name="res_model">arcigy.mcp.token</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[("rotated", "=", False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Zatiaľ žiadne pripojenie</p>
+            <p>V Claude pridajte connector s adresou tohto Odoo a /mcp na konci.</p>
+        </field>
+    </record>
+
+    <record id="view_mcp_log_list" model="ir.ui.view">
+        <field name="name">arcigy.mcp.log.list</field>
+        <field name="model">arcigy.mcp.log</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" decoration-danger="status == 'error'" decoration-warning="status == 'pending'">
+                <field name="create_date" string="Čas"/>
+                <field name="user_id"/>
+                <field name="client_name" optional="hide"/>
+                <field name="tool"/>
+                <field name="model_name"/>
+                <field name="record_ids"/>
+                <field name="status" widget="badge"/>
+                <field name="duration_ms" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mcp_log_form" model="ir.ui.view">
+        <field name="name">arcigy.mcp.log.form</field>
+        <field name="model">arcigy.mcp.log</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="create_date" string="Čas"/>
+                            <field name="user_id"/>
+                            <field name="client_name"/>
+                        </group>
+                        <group>
+                            <field name="tool"/>
+                            <field name="model_name"/>
+                            <field name="record_ids"/>
+                            <field name="status"/>
+                        </group>
+                    </group>
+                    <label for="arguments"/>
+                    <field name="arguments"/>
+                    <label for="result"/>
+                    <field name="result"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mcp_log_search" model="ir.ui.view">
+        <field name="name">arcigy.mcp.log.search</field>
+        <field name="model">arcigy.mcp.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="tool"/>
+                <field name="model_name"/>
+                <filter name="changes" string="Zmeny a potvrdenia" domain="[('tool', 'not in', ['odoo_prehlad', 'odoo_hladaj', 'odoo_citaj', 'arcigy_klient'])]"/>
+                <filter name="errors" string="Chyby" domain="[('status', '=', 'error')]"/>
+                <group>
+                    <filter name="by_tool" string="Nástroj" context="{'group_by': 'tool'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_log" model="ir.actions.act_window">
+        <field name="name">Denník Claude</field>
+        <field name="res_model">arcigy.mcp.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mcp_pending_list" model="ir.ui.view">
+        <field name="name">arcigy.mcp.pending.list</field>
+        <field name="model">arcigy.mcp.pending</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="create_date" string="Čas"/>
+                <field name="code"/>
+                <field name="tool"/>
+                <field name="reason"/>
+                <field name="preview"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mcp_pending" model="ir.actions.act_window">
+        <field name="name">Potvrdenia Claude</field>
+        <field name="res_model">arcigy.mcp.pending</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_mcp_root" name="Claude MCP" groups="group_mcp_user,base.group_system" sequence="90"
+              web_icon="arcigy_mcp,static/description/icon.png"/>
+    <menuitem id="menu_mcp_log" name="Denník" parent="menu_mcp_root" action="action_mcp_log" sequence="10"/>
+    <menuitem id="menu_mcp_pending" name="Potvrdenia" parent="menu_mcp_root" action="action_mcp_pending" sequence="20"/>
+    <menuitem id="menu_mcp_token" name="Pripojenia" parent="menu_mcp_root" action="action_mcp_token" sequence="30"/>
+</odoo>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="oauth_consent" name="Claude MCP: povoliť prístup">
+        <t t-call="web.login_layout">
+            <div class="o_arcigy_mcp_consent">
+                <h4 class="mb-3">Povoliť Claude prístup k Odoo?</h4>
+                <p>Aplikácia <b t-out="client.name"/> (návrat na <code t-out="redirect_host"/>) bude pracovať
+                    s firemným Odoo pod vaším kontom <b t-out="user.name"/> a s vašimi právami.</p>
+                <ul class="small">
+                    <li>Bežné záznamy (kontakty, CRM, úlohy, poznámky, návrhy faktúr) môže čítať a meniť.</li>
+                    <li>Zaúčtovanie faktúry, e-mail alebo správa mimo firmy, mazanie, archivácia a nastavenia
+                        čakajú vždy na vaše výslovné áno v chate.</li>
+                    <li>Každé volanie sa zapisuje do denníka (Claude MCP → Denník). Pripojenie zrušíte
+                        v Claude MCP → Pripojenia.</li>
+                </ul>
+                <p class="alert alert-warning small mb-2">Povoľte len vtedy, ak ste práve teraz sami pridávali
+                    connector v Claude. Odkaz na túto stránku od niekoho iného zamietnite.</p>
+                <form method="post" action="/mcp/oauth/authorize">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <t t-foreach="values.items()" t-as="item">
+                        <input type="hidden" t-att-name="item[0]" t-att-value="item[1]"/>
+                    </t>
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" name="decision" value="allow" class="btn btn-primary">Povoliť</button>
+                        <button type="submit" name="decision" value="deny" class="btn btn-secondary">Zamietnuť</button>
+                    </div>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="oauth_error" name="Claude MCP: chyba prihlásenia">
+        <t t-call="web.login_layout">
+            <div class="alert alert-danger" role="alert" t-out="message"/>
+        </t>
+    </template>
+</odoo>
